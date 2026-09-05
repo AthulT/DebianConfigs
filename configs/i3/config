@@ -40,8 +40,8 @@ bindsym XF86AudioRaiseVolume exec --no-startup-id pactl set-sink-volume @DEFAULT
 bindsym XF86AudioLowerVolume exec --no-startup-id pactl set-sink-volume @DEFAULT_SINK@ -10% && $refresh_i3status
 bindsym XF86AudioMute exec --no-startup-id pactl set-sink-mute @DEFAULT_SINK@ toggle && $refresh_i3status
 bindsym XF86AudioMicMute exec --no-startup-id pactl set-source-mute @DEFAULT_SOURCE@ toggle && $refresh_i3status
-bindsym XF86MonBrightnessUp exec --no-startup-id brightnessctl set +5%
-bindsym XF86MonBrightnessDown exec --no-startup-id brightnessctl set -5%
+bindsym XF86MonBrightnessUp exec --no-startup-id brightnessctl set 5%+
+bindsym XF86MonBrightnessDown exec --no-startup-id brightnessctl set 5%-
 
 # Use Mouse+$mod to drag floating windows to their wanted position
 floating_modifier $mod
@@ -52,8 +52,10 @@ tiling_drag modifier titlebar
 
 # start a terminal
 #bindsym $mod+Return exec i3-sensible-terminal
-bindsym $mod+Return exec cool-retro-term
-#bindsym $mod+Return exec foot
+#bindsym $mod+Return exec cool-retro-term
+#bindsym $mod+Return exec alacritty
+#bindsym $mod+Return exec gnome-terminal
+bindsym $mod+Return exec kitty
 # kill focused window
 bindsym $mod+Shift+q kill
 
@@ -120,9 +122,9 @@ bindsym $mod+a focus parent
 # We use variables to avoid repeating the names in multiple places.
 set $ws1 " >_ Terminal "
 set $ws2 "   തീക്കുറുക്കൻ "
-# set $ws3 "   നമ്മളിടം "
+set $ws3 "   നമ്മളിടം "
 set $ws4 "   സിനിമ പിടിത്തം  "
-# set $ws5 " ഇരുട്ടറ  "
+set $ws5 " ഇരുട്ടറ  "
 set $ws6 " ഫയലുകൾ  "
 set $ws7 "7"
 set $ws8 " പണി  "
@@ -160,9 +162,13 @@ assign [class="cool-retro-term"] $ws1
 assign [class="firefox-esr"] $ws2
 assign [class="Chromium"] $ws3
 assign [class="kdenlive"] $ws4
-# assign [class="Tor Browser"] $ws5
+assign [class="Tor Browser"] $ws5
 assign [class="Nemo"] $ws6
 assign [class="Code"] $ws8
+assign [class="Gnome-terminal"] $ws1
+assign [class="octave-gui"] $ws8
+assign [class="kitty"] $ws1
+
 # reload the configuration file
 bindsym $mod+Shift+c reload
 # restart i3 inplace (preserves your layout/session, can be used to upgrade i3)
@@ -230,19 +236,19 @@ exec xinput set-prop "Elan Touchpad" "libinput Tapping Enabled" 1
 exec xinput set-prop "Elan Touchpad" "libinput Tapping Drag Lock Enabled" 1
 exec xinput set-prop "Elan Touchpad" "libinput Natural Scrolling Enabled" 1
 #Manual Keybindings
-# bindsym $mod+Shift+m exec chromium https://meet.google.com/ymi-dpag-eqk
+bindsym $mod+Shift+m exec chromium https://meet.google.com/ymi-dpag-eqk
 bindsym $mod+Shift+f exec firefox-esr
 bindsym $mod+Shift+d exec nemo
-# bindsym $mod+Shift+t exec torbrowser-launcher
+bindsym $mod+Shift+t exec torbrowser-launcher
 #bindsym ctrl+alt+t exec cool-retro-term
 
 #Wallpaper
 exec nitrogen --restore
-exec_always compton
+exec_always picom
 #Executing Compton for Transparency
-#exec --no-startup-id compton
-#exec /usr/bin/compton --config ~/.config/compton.conf
-
+#exec --no-startup-id picom -b -f
+exec /usr/bin/picom --config ~/.config/picom.conf
+exec --no-startup-id picom -b -f
 # screenshot (saves to clipboard and a file in ~/Pictures/Screenshots)
 # key: PrtSc
 # bindsym Print exec NOW=$(date +%d-%b-%Y_%H-%M-%S) && maim --format=png --select > ~/Picutres/Screenshots/Screenshot_i3_$NOW.png && xclip -selection clip -t image/png ~/Pictures/Screenshots/Screenshot_i3_$NOW.png

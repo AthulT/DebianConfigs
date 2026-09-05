@@ -1,0 +1,18 @@
+alias systemUpdate='cd ~; sudo ./updteThat.sh'
+
+alias bigAssFiles='echo Disk Usage Summary:; df -h; echo In Root:; sudo du -ah / | sort -rh | head -n 10; echo In Home:; sudo du -ah ~ | sort -rh | head -n 10'
+
+# alias startVPN='sudo openvpn --config /etc/openvpn/ovpn_udp/nl-free-219.protonvpn.udp.ovpn'
+alias startVPN='sudo wg-quick up VPN1-NL-FREE-70'
+alias stopVPN='sudo wg-quick down VPN1-NL-FREE-70'
+
+alias updateSystem='cd ~; sudo ./updteThat.sh'
+
+alias startTorrentVPN='sudo wg-quick up Tor-NL-Free-67'
+alias stopTorrentVPN='sudo wg-quick down Tor-NL-Free-67'
+
+alias swissVPNStart='sudo wg-quick up VPN-SW-Free-9'
+alias swissVPNStop='sudo wg-quick down VPN-SW-Free-9'
+
+alias off='sudo shutdown now'
+alias restart='sudo reboot now'
