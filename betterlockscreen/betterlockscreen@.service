@@ -2,15 +2,19 @@
 Description=Lock screen when going to sleep/suspend
 Before=sleep.target
 Before=suspend.target
+After=graphical-session.target
+PartOf=graphical-session.target
 
 [Service]
 User=%I
 Type=simple
 Environment=DISPLAY=:0
-ExecStart=/usr/local/bin/betterlockscreen --lock
+ExecStart=/usr/bin/xss-lock --transfer-sleep-lock /usr/local/bin/betterlockscreen --lock
 TimeoutSec=infinity
 ExecStartPost=/usr/bin/sleep 1
+Restart=on-failure
 
 [Install]
 WantedBy=sleep.target
 WantedBy=suspend.target
+WantedBy=graphical-session.target
