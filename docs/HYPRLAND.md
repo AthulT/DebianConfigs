@@ -1,8 +1,8 @@
 # DebianConfigs — Hyprland desktop
 
 A modular, repository-managed Hyprland setup for Debian Forky/Sid. The tested
-desktop baseline is Hyprland 0.57.2. The installer is currently 0.3.0; a fresh
-VM and final release verification are still pending.
+desktop baseline is Hyprland 0.57.2. Installer v1.0.0 has passed live desktop and regression testing.
+Fresh VM installation testing has been deferred.
 
 ## What is included
 
@@ -250,7 +250,7 @@ personal settings or files that were never committed.
 - Run all regression suites using the target Debian packages.
 - Reboot, verify lock/unlock, suspend/resume, displays, audio, menus, tray,
   calendar/notifications and services.
-- Test full install, repeat install, update and rollback on a fresh Debian Forky VM.
+- Fresh Debian Forky VM testing: deferred.
 - Review licensing/permissions for redistributed assets, especially fonts and
   wallpaper images; preserve their notices and do not assume public redistribution
   is permitted merely because an asset exists in Git.

@@ -8,7 +8,7 @@ set -Eeuo pipefail
 # Tested desktop: Hyprland 0.57.2
 # ============================================================
 
-INSTALLER_VERSION="0.3.0"
+INSTALLER_VERSION="1.0.0"
 
 REPO_URL="https://github.com/AthulT/DebianConfigs.git"
 REPO_BRANCH="main"

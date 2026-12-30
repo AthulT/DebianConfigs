@@ -1,4 +1,4 @@
-# Installer integration — 0.3.0
+# Installer integration — 1.0.0
 
 This release uses GNU Stow for all seven desktop configurations and the two
 individual systemd user drop-ins. The canonical files remain in `configs/`;
@@ -101,8 +101,7 @@ transaction; Git is still never reset automatically.
 ## Limitations of the integration verification
 
 The live Debian Forky installation and Stow integration have been tested on
-the maintainer's machine. A repeatable clean VM installation and final release
-regression remain pending. The orchestration tests
+the maintainer's machine. Final live desktop regression passed. Clean VM installation testing has been deferred. The orchestration tests
 mock OS/platform changes and may use a Lua invocation stub only when Lua is
 absent on the test host. The actual installer always requires real Lua syntax
 validation before deploying.
