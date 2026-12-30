@@ -1,0 +1,17 @@
+/* ==================================================
+   SWAYNC — THEME ENTRY POINT
+   ================================================== */
+
+/* Preserve native SwayNC widget layout */
+@import "style.default.css";
+
+/* Shared Catppuccin colour palette */
+@import "../themes/catppuccin/mocha.css";
+
+/* Active theme */
+@import "themes/mocha.css";
+
+/* Alternative themes — not installed currently */
+/* @import "themes/macchiato.css"; */
+/* @import "themes/frappe.css"; */
+/* @import "themes/latte.css"; */

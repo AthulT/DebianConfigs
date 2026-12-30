@@ -1,0 +1,50 @@
+{
+    "network": {
+        "interval": 5,
+        // Interactive Wi-Fi management
+        "on-click": "$HOME/.config/hypr/scripts/wifi-menu.sh",
+
+       "on-click-right": "nm-connection-editor",
+
+// Alternative: open native network settings directly
+// "on-click": "nm-connection-editor",
+
+// Alternative: refresh on middle-click
+        // "on-click-middle": "nmcli device wifi rescan",
+
+        "format-wifi": "{icon} {essid}",
+
+        "format-icons": [
+            "󰤯",
+            "󰤟",
+            "󰤢",
+            "󰤥",
+            "󰤨"
+        ],
+
+// Alternative: static Wi-Fi icon
+// "format-wifi": " {essid}",
+
+// Alternative: signal percentage
+// "format-wifi": "{icon} {essid} {signalStrength}%",
+
+// Alternative: icon only
+// "format-wifi": "{icon}",
+        // Alternative: original i3status-style details
+        // "format-wifi": " : ({signalStrength}% at {essid}) @ {ipaddr}",
+
+        // Alternative: icon only
+        // "format-wifi": "",
+
+        "format-ethernet": "󰈀 Ethernet",
+        "format-disabled": "󰤭 Disabled",
+        "format-disconnected": "󰤮 Disconnected",
+        "tooltip": true,
+
+        "tooltip-format-wifi": "SSID: {essid}\nSignal: {signalStrength}%\nIP: {ipaddr}/{cidr}\nInterface: {ifname}\nFrequency: {frequency} GHz",
+
+        "tooltip-format-ethernet": "Interface: {ifname}\nIP: {ipaddr}/{cidr}",
+
+        "tooltip-format-disconnected": "No network connection"
+    }
+}

@@ -1,0 +1,33 @@
+/* Catppuccin Mocha - SwayOSD */
+
+window#osd {
+    background-color: rgba(30, 30, 46, 0.95);
+    border: 2px solid #cba6f7;
+    border-radius: 999px;
+    padding: 12px 20px;
+}
+
+window#osd #container {
+    margin: 8px;
+}
+
+window#osd image,
+window#osd label {
+    color: #cdd6f4;
+}
+
+window#osd progressbar {
+    min-height: 8px;
+}
+
+window#osd trough {
+    min-height: 8px;
+    border-radius: 999px;
+    background-color: #45475a;
+}
+
+window#osd progress {
+    min-height: 8px;
+    border-radius: 999px;
+    background-color: #cba6f7;
+}

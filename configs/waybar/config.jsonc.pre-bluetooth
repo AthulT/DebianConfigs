@@ -1,0 +1,70 @@
+{
+    "layer": "top",
+    "position": "top",
+    // Floating bar geometry
+    "height": 36,
+    "margin-top": 8,
+    "margin-bottom": 0,
+    "margin-left": 12,
+    "margin-right": 12,
+
+    // Alternative: traditional edge-to-edge bar
+    // "height": 30,
+    // "margin-top": 0,
+    // "margin-bottom": 0,
+    // "margin-left": 0,
+    // "margin-right": 0,
+
+    "spacing": 0,
+    "fixed-center": true,
+
+    // Alternative: flexible centre positioning
+    // "fixed-center": false,
+
+    "exclusive": true,
+    "include": [
+        "~/.config/waybar/modules/workspaces.jsonc",
+        "~/.config/waybar/modules/clock.jsonc",
+        "~/.config/waybar/modules/network.jsonc",
+        "~/.config/waybar/modules/audio.jsonc",
+        "~/.config/waybar/modules/temperature.jsonc",
+        "~/.config/waybar/modules/battery.jsonc",
+        "~/.config/waybar/modules/tray.jsonc",
+        "~/.config/waybar/modules/notifications.jsonc",
+        "~/.config/waybar/modules/submap.jsonc"
+    ],
+
+    "modules-left": [
+        "hyprland/workspaces#ws1-active",
+        "hyprland/workspaces#ws1-inactive",
+        "hyprland/workspaces#ws2-active",
+        "hyprland/workspaces#ws2-inactive",
+        "hyprland/workspaces#ws3-active",
+        "hyprland/workspaces#ws3-inactive",
+        "hyprland/workspaces#ws4-active",
+        "hyprland/workspaces#ws4-inactive",
+        "hyprland/workspaces#ws5-active",
+        "hyprland/workspaces#ws5-inactive",
+        "hyprland/workspaces#ws6-active",
+        "hyprland/workspaces#ws6-inactive",
+        "hyprland/workspaces#ws7",
+        "hyprland/workspaces#ws8-active",
+        "hyprland/workspaces#ws8-inactive",
+        "hyprland/workspaces#ws9",
+        "hyprland/workspaces#ws10",
+        "hyprland/submap"
+    ],
+
+    "modules-center": [
+        "clock"
+    ],
+
+    "modules-right": [
+        "network",
+        "pulseaudio",
+        "temperature",
+        "battery",
+        "tray",
+        "custom/notification"
+    ]
+}

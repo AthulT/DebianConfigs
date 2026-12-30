@@ -1,0 +1,21 @@
+{
+    "tray": {
+        "icon-size": 16,
+        "spacing": 8,
+        "show-passive-items": false,
+
+        // Hide redundant network and Bluetooth tray icons.
+        // Keep their background authentication agents running.
+        "icons": {
+            "blueman": false,
+            "nm-applet": false,
+            "nm_applet": false
+        }
+
+        // Alternative: substring-based filtering
+        // ,"ignore-list": ["blueman", "nm-applet", "nm_applet"]
+
+        // Alternative: show passive application icons
+        // Replace "show-passive-items": false with true.
+    }
+}

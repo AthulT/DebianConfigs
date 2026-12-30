@@ -1,0 +1,16 @@
+{
+    "clock": {
+        "interval": 1,
+
+        "format": "{:%d/%m/%Y %H:%M:%S}",
+
+        // Alternative: compact clock
+        // "format": "{:%H:%M}",
+
+        // Alternative: weekday and date
+        // "format": "{:%a %d %b %H:%M}",
+
+        "tooltip": true,
+        "tooltip-format": "<tt>{calendar}</tt>"
+    }
+}

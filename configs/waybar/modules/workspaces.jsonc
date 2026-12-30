@@ -1,0 +1,305 @@
+{
+    "hyprland/workspaces#ws1-active": {
+        "format": "{icon}",
+        "sort-by": "id",
+        "all-outputs": false,
+        "show-special": false,
+        "on-click": "activate",
+        "ignore-workspaces": [
+            "^(?!1$).*$"
+        ],
+        "tooltip": true,
+        "tooltips": {
+            "1": " Terminal"
+        },
+        "active-only": true,
+        "format-icons": {
+            "1": " Terminal"
+        }
+    },
+    "hyprland/workspaces#ws1-inactive": {
+        "format": "{icon}",
+        "sort-by": "id",
+        "all-outputs": false,
+        "show-special": false,
+        "on-click": "activate",
+        "ignore-workspaces": [
+            "^(?!1$).*$"
+        ],
+        "tooltip": true,
+        "tooltips": {
+            "1": " Terminal"
+        },
+        "hide-active": true,
+        "format-icons": {
+            "1": ""
+        }
+    },
+    "hyprland/workspaces#ws2-active": {
+        "format": "{icon}",
+        "sort-by": "id",
+        "all-outputs": false,
+        "show-special": false,
+        "on-click": "activate",
+        "ignore-workspaces": [
+            "^(?!2$).*$"
+        ],
+        "tooltip": true,
+        "tooltips": {
+            "2": " തീക്കുറുക്കൻ"
+        },
+        "active-only": true,
+        "format-icons": {
+            "2": " തീക്കുറുക്കൻ"
+        }
+    },
+    "hyprland/workspaces#ws2-inactive": {
+        "format": "{icon}",
+        "sort-by": "id",
+        "all-outputs": false,
+        "show-special": false,
+        "on-click": "activate",
+        "ignore-workspaces": [
+            "^(?!2$).*$"
+        ],
+        "tooltip": true,
+        "tooltips": {
+            "2": " തീക്കുറുക്കൻ"
+        },
+        "hide-active": true,
+        "format-icons": {
+            "2": ""
+        }
+    },
+    "hyprland/workspaces#ws3-active": {
+        "format": "{icon}",
+        "sort-by": "id",
+        "all-outputs": false,
+        "show-special": false,
+        "on-click": "activate",
+        "ignore-workspaces": [
+            "^(?!3$).*$"
+        ],
+        "tooltip": true,
+        "tooltips": {
+            "3": " നമ്മളിടം"
+        },
+        "active-only": true,
+        "format-icons": {
+            "3": " നമ്മളിടം"
+        }
+    },
+    "hyprland/workspaces#ws3-inactive": {
+        "format": "{icon}",
+        "sort-by": "id",
+        "all-outputs": false,
+        "show-special": false,
+        "on-click": "activate",
+        "ignore-workspaces": [
+            "^(?!3$).*$"
+        ],
+        "tooltip": true,
+        "tooltips": {
+            "3": " നമ്മളിടം"
+        },
+        "hide-active": true,
+        "format-icons": {
+            "3": ""
+        }
+    },
+    "hyprland/workspaces#ws4-active": {
+        "format": "{icon}",
+        "sort-by": "id",
+        "all-outputs": false,
+        "show-special": false,
+        "on-click": "activate",
+        "ignore-workspaces": [
+            "^(?!4$).*$"
+        ],
+        "tooltip": true,
+        "tooltips": {
+            "4": " സിനിമ പിടിത്തം"
+        },
+        "active-only": true,
+        "format-icons": {
+            "4": " സിനിമ പിടിത്തം"
+        }
+    },
+    "hyprland/workspaces#ws4-inactive": {
+        "format": "{icon}",
+        "sort-by": "id",
+        "all-outputs": false,
+        "show-special": false,
+        "on-click": "activate",
+        "ignore-workspaces": [
+            "^(?!4$).*$"
+        ],
+        "tooltip": true,
+        "tooltips": {
+            "4": " സിനിമ പിടിത്തം"
+        },
+        "hide-active": true,
+        "format-icons": {
+            "4": ""
+        }
+    },
+    "hyprland/workspaces#ws5-active": {
+        "format": "{icon}",
+        "sort-by": "id",
+        "all-outputs": false,
+        "show-special": false,
+        "on-click": "activate",
+        "ignore-workspaces": [
+            "^(?!5$).*$"
+        ],
+        "tooltip": true,
+        "tooltips": {
+            "5": " ഇരുട്ടറ"
+        },
+        "active-only": true,
+        "format-icons": {
+            "5": " ഇരുട്ടറ"
+        }
+    },
+    "hyprland/workspaces#ws5-inactive": {
+        "format": "{icon}",
+        "sort-by": "id",
+        "all-outputs": false,
+        "show-special": false,
+        "on-click": "activate",
+        "ignore-workspaces": [
+            "^(?!5$).*$"
+        ],
+        "tooltip": true,
+        "tooltips": {
+            "5": " ഇരുട്ടറ"
+        },
+        "hide-active": true,
+        "format-icons": {
+            "5": ""
+        }
+    },
+    "hyprland/workspaces#ws6-active": {
+        "format": "{icon}",
+        "sort-by": "id",
+        "all-outputs": false,
+        "show-special": false,
+        "on-click": "activate",
+        "ignore-workspaces": [
+            "^(?!6$).*$"
+        ],
+        "tooltip": true,
+        "tooltips": {
+            "6": " ഫയലുകൾ"
+        },
+        "active-only": true,
+        "format-icons": {
+            "6": " ഫയലുകൾ"
+        }
+    },
+    "hyprland/workspaces#ws6-inactive": {
+        "format": "{icon}",
+        "sort-by": "id",
+        "all-outputs": false,
+        "show-special": false,
+        "on-click": "activate",
+        "ignore-workspaces": [
+            "^(?!6$).*$"
+        ],
+        "tooltip": true,
+        "tooltips": {
+            "6": " ഫയലുകൾ"
+        },
+        "hide-active": true,
+        "format-icons": {
+            "6": ""
+        }
+    },
+    "hyprland/workspaces#ws7": {
+        "format": "{icon}",
+        "sort-by": "id",
+        "all-outputs": false,
+        "show-special": false,
+        "on-click": "activate",
+        "ignore-workspaces": [
+            "^(?!7$).*$"
+        ],
+        "tooltip": true,
+        "tooltips": {
+            "7": "7"
+        },
+        "format-icons": {
+            "7": "7"
+        }
+    },
+    "hyprland/workspaces#ws8-active": {
+        "format": "{icon}",
+        "sort-by": "id",
+        "all-outputs": false,
+        "show-special": false,
+        "on-click": "activate",
+        "ignore-workspaces": [
+            "^(?!8$).*$"
+        ],
+        "tooltip": true,
+        "tooltips": {
+            "8": " പണി"
+        },
+        "active-only": true,
+        "format-icons": {
+            "8": " പണി"
+        }
+    },
+    "hyprland/workspaces#ws8-inactive": {
+        "format": "{icon}",
+        "sort-by": "id",
+        "all-outputs": false,
+        "show-special": false,
+        "on-click": "activate",
+        "ignore-workspaces": [
+            "^(?!8$).*$"
+        ],
+        "tooltip": true,
+        "tooltips": {
+            "8": " പണി"
+        },
+        "hide-active": true,
+        "format-icons": {
+            "8": ""
+        }
+    },
+    "hyprland/workspaces#ws9": {
+        "format": "{icon}",
+        "sort-by": "id",
+        "all-outputs": false,
+        "show-special": false,
+        "on-click": "activate",
+        "ignore-workspaces": [
+            "^(?!9$).*$"
+        ],
+        "tooltip": true,
+        "tooltips": {
+            "9": "9"
+        },
+        "format-icons": {
+            "9": "9"
+        }
+    },
+    "hyprland/workspaces#ws10": {
+        "format": "{icon}",
+        "sort-by": "id",
+        "all-outputs": false,
+        "show-special": false,
+        "on-click": "activate",
+        "ignore-workspaces": [
+            "^(?!10$).*$"
+        ],
+        "tooltip": true,
+        "tooltips": {
+            "10": "10"
+        },
+        "format-icons": {
+            "10": "10"
+        }
+    }
+}

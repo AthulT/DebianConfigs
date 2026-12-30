@@ -1,58 +1,96 @@
 {
     "layer": "top",
     "position": "top",
-    "height": 32,
-    "spacing": 10,
+    // Floating bar geometry
+    "height": 36,
+    "margin-top": 8,
+    "margin-bottom": 0,
+    "margin-left": 12,
+    "margin-right": 12,
+
+    // Alternative: traditional edge-to-edge bar
+    // "height": 30,
+    // "margin-top": 0,
+    // "margin-bottom": 0,
+    // "margin-left": 0,
+    // "margin-right": 0,
+
+    "spacing": 0,
+    "fixed-center": true,
+
+    // Alternative: flexible centre positioning
+    // "fixed-center": false,
+
+    "exclusive": true,
+    "include": [
+        "~/.config/waybar/modules/workspaces.jsonc",
+        "~/.config/waybar/modules/clock.jsonc",
+        "~/.config/waybar/modules/network.jsonc",
+        "~/.config/waybar/modules/audio.jsonc",
+        "~/.config/waybar/modules/temperature.jsonc",
+        "~/.config/waybar/modules/battery.jsonc",
+        "~/.config/waybar/modules/tray.jsonc",
+        "~/.config/waybar/modules/notifications.jsonc",
+        "~/.config/waybar/modules/submap.jsonc",
+        "~/.config/waybar/modules/network.jsonc",
+        "~/.config/waybar/modules/bluetooth.jsonc",
+    ],
 
     "modules-left": [
-        "hyprland/workspaces"
+        "hyprland/workspaces#ws1-active",
+        "hyprland/workspaces#ws1-inactive",
+        "hyprland/workspaces#ws2-active",
+        "hyprland/workspaces#ws2-inactive",
+        "hyprland/workspaces#ws3-active",
+        "hyprland/workspaces#ws3-inactive",
+        "hyprland/workspaces#ws4-active",
+        "hyprland/workspaces#ws4-inactive",
+        "hyprland/workspaces#ws5-active",
+        "hyprland/workspaces#ws5-inactive",
+        "hyprland/workspaces#ws6-active",
+        "hyprland/workspaces#ws6-inactive",
+        "hyprland/workspaces#ws7",
+        "hyprland/workspaces#ws8-active",
+        "hyprland/workspaces#ws8-inactive",
+        "hyprland/workspaces#ws9",
+        "hyprland/workspaces#ws10",
+        "hyprland/submap"
     ],
 
     "modules-center": [
         "clock"
     ],
 
+    // ========================================================
+    // STATUS MODULE VISIBILITY
+    // ========================================================
+    // Default: show all dedicated status modules.
+    //
+    // Alternative: minimal status bar
+    // "modules-right": ["battery", "custom/notification"],
+    //
+    // Alternative: hide Bluetooth
+    // "modules-right": ["network", "pulseaudio", "temperature", "battery", "tray", "custom/notification"],
+    //
+    // Alternative: hide Wi-Fi
+    // "modules-right": ["bluetooth", "pulseaudio", "temperature", "battery", "tray", "custom/notification"],
+    //
+    // Alternative: hide CPU temperature
+    // "modules-right": ["network", "bluetooth", "pulseaudio", "battery", "tray", "custom/notification"],
+    //
+    // Alternative: hide system tray
+    // "modules-right": ["network", "bluetooth", "pulseaudio", "temperature", "battery", "custom/notification"],
+    //
+    // Individual modules can also be commented out below.
+    // Enable only one modules-right array at a time.
+
     "modules-right": [
-        "cpu",
-        "memory",
         "network",
+        "bluetooth",
         "pulseaudio",
+        "temperature",
         "battery",
-        "tray"
-    ],
-
-    "battery": {
-        "interval": 10,
-        "states": {
-            "warning": 30,
-            "critical": 15
-        },
-        "format": "{capacity}%",
-        "format-charging": "Charging {capacity}%",
-        "format-plugged": "AC {capacity}%",
-        "tooltip-format": "{timeTo}"
-    },
-
-    "clock": {
-        "format": "{:%a %d %b | %H:%M}"
-    },
-
-    "cpu": {
-        "format": "CPU {usage}%"
-    },
-
-    "memory": {
-        "format": "RAM {percentage}%"
-    },
-
-    "network": {
-        "format-wifi": "{essid}",
-        "format-ethernet": "Ethernet",
-        "format-disconnected": "Offline"
-    },
-
-    "pulseaudio": {
-        "format": "VOL {volume}%",
-        "format-muted": "Muted"
-    }
+        "tray",
+        "custom/notification"
+    ]
 }

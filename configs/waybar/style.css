@@ -1,241 +1,249 @@
+/* ==================================================
+ * WAYBAR — CATPPUCCIN MOCHA
+ * Three floating pills
+ * ================================================== */
+
+@import "../themes/catppuccin/mocha.css";
+
+/* ==================================================
+ * GLOBAL TYPOGRAPHY
+ * ================================================== */
+
 * {
-    /* `otf-font-awesome` is required to be installed for icons */
-    font-family: FontAwesome, Roboto, Helvetica, Arial, sans-serif;
-    font-size: 13px;
+    font-family: "System San Francisco Display",
+                 "Noto Sans",
+                 "Noto Sans Malayalam UI",
+                 "Symbols Nerd Font",
+                 "Font Awesome 6 Free";
+
+    font-size: 12px;
+    font-weight: 500;
+    min-height: 0;
 }
+
+
+/* ==================================================
+ * MAIN BAR
+ * ================================================== */
 
 window#waybar {
-    background-color: rgba(43, 48, 59, 0.5);
-    border-bottom: 3px solid rgba(100, 114, 125, 0.5);
-    color: #ffffff;
-    transition-property: background-color;
-    transition-duration: .5s;
-}
-
-window#waybar.hidden {
-    opacity: 0.2;
-}
-
-/*
-window#waybar.empty {
     background-color: transparent;
-}
-window#waybar.solo {
-    background-color: #FFFFFF;
-}
-*/
+    color: @text;
 
-window#waybar.termite {
-    background-color: #3F3F3F;
+    /* Alternative: traditional solid bar */
+    /* background-color: @base; */
 }
 
-window#waybar.chromium {
-    background-color: #000000;
-    border: none;
+
+/* ==================================================
+ * THREE FLOATING PILLS
+ * ================================================== */
+
+.modules-left,
+.modules-center,
+.modules-right {
+    background-color: @base;
+
+    /* Alternative: translucent background */
+    /* background-color: rgba(30, 30, 46, 0.88); */
+
+    border: 1px solid @surface1;
+    border-radius: 999px;
+
+    /* Alternative: rectangular modules */
+    /* border-radius: 0; */
+
+    margin: 0;
+    padding: 3px 8px;
 }
 
-button {
-    /* Use box-shadow instead of border so the text isn't offset */
-    box-shadow: inset 0 -3px transparent;
-    /* Avoid rounded borders under each button name */
-    border: none;
-    border-radius: 0;
+.modules-left {
+    padding: 3px 5px;
 }
 
-/* https://github.com/Alexays/Waybar/wiki/FAQ#the-workspace-buttons-have-a-strange-hover-effect */
-button:hover {
-    background: inherit;
-    box-shadow: inset 0 -3px #ffffff;
+.modules-center {
+    padding: 3px 14px;
 }
 
-/* you can set a style on hover for any module like this */
-#pulseaudio:hover {
-    background-color: #a37800;
+.modules-right {
+    padding: 3px 8px;
+}
+
+
+/* ==================================================
+ * WORKSPACES
+ * ================================================== */
+
+#workspaces {
+    margin: 0;
+    padding: 0;
 }
 
 #workspaces button {
-    padding: 0 5px;
-    background-color: transparent;
-    color: #ffffff;
+    background: transparent;
+    color: @subtext0;
+
+    border: none;
+    border-radius: 999px;
+    box-shadow: none;
+    text-shadow: none;
+
+    margin: 0;
+    padding: 0 8px;
+    min-width: 0;
+
+    transition: background-color 150ms ease,
+                color 150ms ease;
+}
+
+#workspaces button label {
+    font-family: "Noto Sans Malayalam UI",
+                 "Noto Sans",
+                 "Symbols Nerd Font",
+                 "Font Awesome 6 Free";
 }
 
 #workspaces button:hover {
-    background: rgba(0, 0, 0, 0.2);
+    background: @surface0;
+    color: @lavender;
+    box-shadow: none;
 }
 
-#workspaces button.focused, #workspaces button.active {
-    background-color: #64727D;
-    box-shadow: inset 0 -3px #ffffff;
+#workspaces button.active {
+    background: @surface0;
+    color: @mauve;
+    font-weight: 600;
+}
+
+#workspaces button.active:hover {
+    background: @surface1;
+    color: @mauve;
 }
 
 #workspaces button.urgent {
-    background-color: #eb4d4b;
+    background: @red;
+    color: @crust;
 }
 
-#mode {
-    background-color: #64727D;
-    box-shadow: inset 0 -3px #ffffff;
+#workspaces button.empty:not(.active) {
+    padding: 0;
+    margin: 0;
+    min-width: 0;
 }
+
+
+/* ==================================================
+ * COMMON STATUS MODULE GEOMETRY
+ * ================================================== */
 
 #clock,
-#battery,
-#cpu,
-#memory,
-#disk,
-#temperature,
-#backlight,
 #network,
 #pulseaudio,
-#wireplumber,
-#custom-media,
+#temperature,
+#battery,
 #tray,
-#mode,
-#idle_inhibitor,
-#scratchpad,
-#power-profiles-daemon,
-#mpd {
-    padding: 0 10px;
-    color: #ffffff;
+#custom-notification {
+    padding: 0 7px;
+    margin: 0;
+    border-radius: 999px;
 }
 
-#window,
-#workspaces {
-    margin: 0 4px;
+#network:hover,
+#pulseaudio:hover,
+#temperature:hover,
+#battery:hover,
+#custom-notification:hover {
+    background-color: @surface0;
 }
 
-/* If workspaces is the leftmost module, omit left margin */
-.modules-left > widget:first-child > #workspaces {
-    margin-left: 0;
-}
 
-/* If workspaces is the rightmost module, omit right margin */
-.modules-right > widget:last-child > #workspaces {
-    margin-right: 0;
-}
+/* ==================================================
+ * CLOCK
+ * ================================================== */
 
 #clock {
-    background-color: #64727D;
+    color: @text;
+    font-weight: 600;
+    padding: 0 2px;
 }
 
-#battery {
-    background-color: #ffffff;
-    color: #000000;
-}
 
-#battery.charging, #battery.plugged {
-    color: #ffffff;
-    background-color: #26A65B;
-}
-
-@keyframes blink {
-    to {
-        background-color: #ffffff;
-        color: #000000;
-    }
-}
-
-/* Using steps() instead of linear as a timing function to limit cpu usage */
-#battery.critical:not(.charging) {
-    background-color: #f53c3c;
-    color: #ffffff;
-    animation-name: blink;
-    animation-duration: 0.5s;
-    animation-timing-function: steps(12);
-    animation-iteration-count: infinite;
-    animation-direction: alternate;
-}
-
-#power-profiles-daemon {
-    padding-right: 15px;
-}
-
-#power-profiles-daemon.performance {
-    background-color: #f53c3c;
-    color: #ffffff;
-}
-
-#power-profiles-daemon.balanced {
-    background-color: #2980b9;
-    color: #ffffff;
-}
-
-#power-profiles-daemon.power-saver {
-    background-color: #2ecc71;
-    color: #000000;
-}
-
-label:focus {
-    background-color: #000000;
-}
-
-#cpu {
-    background-color: #2ecc71;
-    color: #000000;
-}
-
-#memory {
-    background-color: #9b59b6;
-}
-
-#disk {
-    background-color: #964B00;
-}
-
-#backlight {
-    background-color: #90b1b1;
-}
+/* ==================================================
+ * NETWORK
+ * ================================================== */
 
 #network {
-    background-color: #2980b9;
+    color: @blue;
 }
 
 #network.disconnected {
-    background-color: #f53c3c;
+    color: @red;
 }
 
+#network.disabled {
+    color: @overlay0;
+}
+
+
+/* ==================================================
+ * AUDIO
+ * ================================================== */
+
 #pulseaudio {
-    background-color: #f1c40f;
-    color: #000000;
+    color: @mauve;
 }
 
 #pulseaudio.muted {
-    background-color: #90b1b1;
-    color: #2a5c45;
+    color: @overlay0;
 }
 
-#wireplumber {
-    background-color: #fff0f5;
-    color: #000000;
-}
 
-#wireplumber.muted {
-    background-color: #f53c3c;
-}
-
-#custom-media {
-    background-color: #66cc99;
-    color: #2a5c45;
-    min-width: 100px;
-}
-
-#custom-media.custom-spotify {
-    background-color: #66cc99;
-}
-
-#custom-media.custom-vlc {
-    background-color: #ffa000;
-}
+/* ==================================================
+ * TEMPERATURE
+ * ================================================== */
 
 #temperature {
-    background-color: #f0932b;
+    color: @peach;
 }
 
 #temperature.critical {
-    background-color: #eb4d4b;
+    color: @red;
+    font-weight: 700;
 }
 
+
+/* ==================================================
+ * BATTERY
+ * ================================================== */
+
+#battery {
+    color: @green;
+    font-weight: 600;
+}
+
+#battery.charging,
+#battery.plugged,
+#battery.full {
+    color: @green;
+}
+
+#battery.warning:not(.charging):not(.plugged) {
+    color: @yellow;
+}
+
+#battery.critical:not(.charging):not(.plugged) {
+    color: @red;
+    font-weight: 700;
+}
+
+
+/* ==================================================
+ * SYSTEM TRAY
+ * ================================================== */
+
 #tray {
-    background-color: #2980b9;
+    color: @text;
+    padding: 0 5px;
 }
 
 #tray > .passive {
@@ -244,88 +252,146 @@ label:focus {
 
 #tray > .needs-attention {
     -gtk-icon-effect: highlight;
-    background-color: #eb4d4b;
+    background-color: @surface0;
 }
 
-#idle_inhibitor {
-    background-color: #2d3436;
+
+/* ==================================================
+ * SWAYNC NOTIFICATIONS
+ * Prepared for the notification integration step
+ * ================================================== */
+
+#custom-notification {
+    color: @lavender;
 }
 
-#idle_inhibitor.activated {
-    background-color: #ecf0f1;
-    color: #2d3436;
+#custom-notification.notification {
+    color: @mauve;
 }
 
-#mpd {
-    background-color: #66cc99;
-    color: #2a5c45;
+#custom-notification.dnd-notification,
+#custom-notification.dnd-none {
+    color: @overlay0;
 }
 
-#mpd.disconnected {
-    background-color: #f53c3c;
+
+/* ==================================================
+ * TOOLTIPS
+ * ================================================== */
+
+tooltip {
+    background-color: @mantle;
+    color: @text;
+
+    border: 1px solid @surface1;
+    border-radius: 10px;
+
+    padding: 8px;
 }
 
-#mpd.stopped {
-    background-color: #90b1b1;
+tooltip label {
+    color: @text;
+    padding: 4px;
 }
 
-#mpd.paused {
-    background-color: #51a37a;
+
+/* ==================================================
+ * CONTEXT MENUS
+ * ================================================== */
+
+menu {
+    background-color: @mantle;
+    color: @text;
+
+    border: 1px solid @surface1;
+    border-radius: 10px;
+    padding: 5px;
 }
 
-#language {
-    background: #00b093;
-    color: #740864;
-    padding: 0 5px;
-    margin: 0 5px;
-    min-width: 16px;
+menuitem {
+    color: @text;
+    border-radius: 6px;
+    padding: 5px 10px;
 }
 
-#keyboard-state {
-    background: #97e1ad;
-    color: #000000;
-    padding: 0 0px;
-    margin: 0 5px;
-    min-width: 16px;
+menuitem:hover {
+    background-color: @surface0;
+    color: @mauve;
+}
+/* ==================================================
+   HYPRLAND SUBMAP / RESIZE MODE INDICATOR
+   ================================================== */
+
+#submap {
+    background-color: @peach;
+    color: @crust;
+
+    border-radius: 999px;
+    padding: 0 10px;
+    margin: 0 4px;
+
+    font-weight: 700;
+
+    /* Alternative: mauve indicator */
+    /* background-color: @mauve; */
+
+    /* Alternative: outlined indicator */
+    /* background-color: transparent; */
+    /* color: @peach; */
+    /* border: 1px solid @peach; */
+
+    /* Alternative: square indicator */
+    /* border-radius: 0; */
 }
 
-#keyboard-state > label {
-    padding: 0 5px;
+/* ============================================================
+ * Bluetooth
+ * ============================================================ */
+
+#bluetooth {
+    color: @blue;
+    padding: 0 7px;
 }
 
-#keyboard-state > label.locked {
-    background: rgba(0, 0, 0, 0.2);
+#bluetooth.on {
+    color: @blue;
 }
 
-#scratchpad {
-    background: rgba(0, 0, 0, 0.2);
+#bluetooth.connected {
+    color: @green;
 }
 
-#scratchpad.empty {
-    background-color: transparent;
+#bluetooth.off,
+#bluetooth.disabled {
+    color: @overlay0;
 }
 
-#privacy {
+#bluetooth.no-controller {
+    color: @red;
+}
+
+#bluetooth.discovering {
+    color: @yellow;
+}
+
+#bluetooth:hover {
+    background-color: @surface0;
+    border-radius: 999px;
+}
+
+/* Alternative: consistent mauve accent */
+/*
+#bluetooth.on,
+#bluetooth.connected {
+    color: @mauve;
+}
+*/
+
+/* Alternative: hide when disabled */
+/*
+#bluetooth.disabled,
+#bluetooth.off {
+    opacity: 0;
     padding: 0;
 }
-
-#privacy-item {
-    padding: 0 5px;
-    color: white;
-}
-
-#privacy-item.screenshare {
-    background-color: #cf5700;
-}
-
-#privacy-item.audio-in {
-    background-color: #1ca000;
-}
-
-#privacy-item.audio-out {
-    background-color: #0069d4;
-}
-
-#privacy-item.location {
-    background-color: #00afff;
-}
+*/

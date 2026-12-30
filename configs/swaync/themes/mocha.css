@@ -1,0 +1,268 @@
+/* ==================================================
+   CATPPUCCIN MOCHA — SWAYNC
+   ================================================== */
+
+:root {
+    --cc-bg: #1e1e2e;
+    --noti-border-color: #45475a;
+
+    --noti-bg: 49, 50, 68;
+    --noti-bg-alpha: 1;
+
+    --noti-bg-darker: #181825;
+    --noti-bg-hover: #45475a;
+    --noti-bg-focus: #585b70;
+
+    --noti-close-bg: #45475a;
+    --noti-close-bg-hover: #f38ba8;
+
+    --text-color: #cdd6f4;
+    --text-color-disabled: #6c7086;
+    --bg-selected: #cba6f7;
+
+    --border-radius: 12px;
+    --border: 1px solid #45475a;
+
+    --notification-icon-size: 48px;
+    --notification-group-icon-size: 24px;
+
+    --font-size-body: 13px;
+    --font-size-summary: 14px;
+
+    --notification-shadow: 0 2px 6px
+        rgba(17, 17, 27, 0.35);
+
+    /* Alternative: translucent notification centre */
+    /* --cc-bg: rgba(30, 30, 46, 0.90); */
+
+    /* Alternative: translucent notifications */
+    /* --noti-bg-alpha: 0.90; */
+
+    /* Alternative: square corners */
+    /* --border-radius: 0px; */
+}
+
+/* ==================================================
+   TYPOGRAPHY
+   ================================================== */
+
+* {
+    font-family:
+        "System San Francisco Display",
+        "Noto Sans",
+        "Noto Sans Malayalam UI",
+        "Symbols Nerd Font",
+        sans-serif;
+
+    color: @text;
+}
+
+/* ==================================================
+   WINDOW BACKGROUNDS
+   ================================================== */
+
+notificationwindow,
+blankwindow,
+.blank-window,
+.floating-notifications {
+    background: transparent;
+}
+
+/* ==================================================
+   NOTIFICATION CENTRE
+   ================================================== */
+
+.control-center {
+    background: var(--cc-bg);
+    border: 1px solid @surface1;
+    border-radius: 16px;
+    padding: 10px;
+
+    /* Alternative: accent border */
+    /* border: 1px solid @mauve; */
+
+    /* Alternative: square corners */
+    /* border-radius: 0; */
+}
+
+.control-center .control-center-list {
+    background: transparent;
+}
+
+.control-center .control-center-list-placeholder {
+    color: @overlay1;
+}
+
+/* ==================================================
+   NOTIFICATION CARDS
+   ================================================== */
+
+.notification-row {
+    background: transparent;
+}
+
+.notification-row .notification-background {
+    padding: 5px;
+}
+
+.notification-row .notification-background .notification {
+    background: @surface0;
+    border: 1px solid @surface1;
+    border-radius: 12px;
+}
+
+.notification-row .notification-background .notification.critical {
+    border: 1px solid @red;
+}
+
+.notification-row .notification-background .notification.low {
+    border-color: @surface0;
+}
+
+.notification .summary {
+    color: @text;
+    font-weight: 600;
+}
+
+.notification .body {
+    color: @subtext1;
+}
+
+.notification .time {
+    color: @overlay1;
+}
+
+.notification-group {
+    background: transparent;
+}
+
+/* ==================================================
+   DISMISS BUTTON
+   ================================================== */
+
+.close-button {
+    background: @surface1;
+    color: @text;
+    border-radius: 999px;
+    border: none;
+    box-shadow: none;
+}
+
+.close-button:hover {
+    background: @red;
+    color: @crust;
+}
+
+/* ==================================================
+   TITLE AND CLEAR ALL
+   ================================================== */
+
+.widget-title {
+    margin: 8px 6px 12px 6px;
+}
+
+.widget-title > label {
+    color: @mauve;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.widget-title > button {
+    background: @surface0;
+    color: @red;
+    border: 1px solid @surface1;
+    border-radius: 8px;
+    padding: 6px 12px;
+}
+
+.widget-title > button:hover {
+    background: @red;
+    color: @crust;
+}
+
+/* ==================================================
+   DO NOT DISTURB
+   ================================================== */
+
+.widget-dnd {
+    background: @surface0;
+    border: 1px solid @surface1;
+    border-radius: 12px;
+    padding: 10px;
+    margin: 0 6px 10px 6px;
+}
+
+.widget-dnd label {
+    color: @text;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.widget-dnd switch {
+    background: @surface1;
+    border: none;
+    border-radius: 999px;
+    box-shadow: none;
+}
+
+.widget-dnd switch:checked {
+    background: @mauve;
+}
+
+.widget-dnd switch slider {
+    background: @text;
+    border-radius: 999px;
+    border: none;
+}
+
+.widget-dnd switch:checked slider {
+    background: @crust;
+}
+
+/* ==================================================
+   NOTIFICATION ACTION BUTTONS
+   ================================================== */
+
+.notification-action button {
+    background: @surface0;
+    color: @mauve;
+    border-radius: 8px;
+}
+
+.notification-action button:hover {
+    background: @mauve;
+    color: @crust;
+}
+
+/* ==================================================
+   SCROLLBAR
+   ================================================== */
+
+scrollbar {
+    background: transparent;
+}
+
+scrollbar slider {
+    background: @surface2;
+    border-radius: 999px;
+    min-width: 5px;
+}
+
+scrollbar slider:hover {
+    background: @mauve;
+}
+
+/* ==================================================
+   PROGRESS BARS
+   ================================================== */
+
+progressbar trough {
+    background: @surface1;
+    border-radius: 999px;
+}
+
+progressbar progress {
+    background: @mauve;
+    border-radius: 999px;
+}
+

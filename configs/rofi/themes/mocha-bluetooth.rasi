@@ -1,0 +1,37 @@
+/*
+ * Catppuccin Mocha Bluetooth Menu
+ *
+ * Inherits the Wi-Fi popup styling for consistency.
+ */
+
+@import "mocha-wifi.rasi"
+
+entry {
+    placeholder: "Search devices...";
+}
+
+/* Bluetooth-specific positioning */
+window {
+    location: northeast;
+    anchor: northeast;
+
+    x-offset: -12px;
+    y-offset: 52px;
+
+    width: 380px;
+
+    /* Alternative: wider device menu */
+    /* width: 440px; */
+
+    /* Alternative: centered menu */
+    /* location: center; */
+    /* anchor: center; */
+    /* x-offset: 0px; */
+    /* y-offset: 0px; */
+}
+
+listview {
+    lines: 10;
+    fixed-height: false;
+    scrollbar: true;
+}

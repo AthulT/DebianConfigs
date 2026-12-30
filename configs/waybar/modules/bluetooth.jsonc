@@ -1,0 +1,35 @@
+{
+    "bluetooth": {
+        "format": "󰂯",
+        "format-on": "󰂯",
+        "format-off": "󰂲",
+        "format-disabled": "󰂲",
+        "format-connected": "󰂱",
+        "format-no-controller": "󰂲",
+
+        "tooltip": true,
+
+        "tooltip-format": "Bluetooth: {status}",
+        "tooltip-format-on": "Bluetooth enabled\nNo connected devices",
+        "tooltip-format-off": "Bluetooth disabled",
+        "tooltip-format-disabled": "Bluetooth unavailable",
+        "tooltip-format-connected": "Connected devices: {num_connections}\n{device_enumerate}",
+        "tooltip-format-enumerate-connected": "{device_alias}",
+        "tooltip-format-enumerate-connected-battery": "{device_alias} — {device_battery_percentage}%",
+
+        "on-click": "$HOME/.config/hypr/scripts/bluetooth-menu.sh",
+        "on-click-right": "blueman-manager"
+
+        // Alternative: display connected device name
+        // "format-connected": "󰂱 {device_alias}"
+
+        // Alternative: display number of connected devices
+        // "format-connected": "󰂱 {num_connections}"
+
+        // Alternative: display device battery percentage
+        // "format-connected-battery": "󰂱 {device_battery_percentage}%"
+
+        // Alternative left-click action:
+        // "on-click": "blueman-manager"
+    }
+}

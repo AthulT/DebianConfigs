@@ -1,0 +1,60 @@
+* {
+    font: "Noto Sans 11";
+
+    base:    #1e1e2e;
+    surface: #313244;
+    text:    #cdd6f4;
+    mauve:   #cba6f7;
+    red:     #f38ba8;
+
+    background-color: transparent;
+    text-color: @text;
+}
+
+window {
+    width: 360px;
+    location: center;
+    anchor: center;
+    border: 2px;
+    border-color: @mauve;
+    border-radius: 14px;
+    background-color: @base;
+}
+
+mainbox {
+    padding: 16px;
+    spacing: 12px;
+    children: [ inputbar, listview ];
+}
+
+inputbar {
+    padding: 10px;
+    background-color: @surface;
+    border-radius: 8px;
+    children: [ prompt ];
+}
+
+prompt {
+    text-color: @text;
+}
+
+listview {
+    lines: 2;
+    columns: 1;
+    spacing: 6px;
+    scrollbar: false;
+}
+
+element {
+    padding: 12px;
+    border-radius: 8px;
+}
+
+element-text {
+    text-color: inherit;
+}
+
+element selected.normal {
+    background-color: @mauve;
+    text-color: @base;
+}

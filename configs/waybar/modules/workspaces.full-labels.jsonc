@@ -1,0 +1,29 @@
+{
+    "hyprland/workspaces": {
+        "format": "{icon}",
+        "sort-by": "id",
+        "all-outputs": false,
+        "active-only": false,
+        "show-special": false,
+        "on-click": "activate",
+
+        // Alternative: numeric workspace IDs
+        // "format": "{id}",
+
+        "format-icons": {
+            "1": " Terminal",
+            "2": " തീക്കുറുക്കൻ",
+            "3": " നമ്മളിടം",
+            "4": " സിനിമ പിടിത്തം",
+            "5": " ഇരുട്ടറ",
+            "6": " ഫയലുകൾ",
+            "7": "7",
+            "8": " പണി",
+            "9": "9",
+            "10": "10",
+            "default": ""
+        },
+
+        "tooltip": true
+    }
+}

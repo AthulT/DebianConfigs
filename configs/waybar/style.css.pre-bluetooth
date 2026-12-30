@@ -1,0 +1,346 @@
+/* ==================================================
+ * WAYBAR — CATPPUCCIN MOCHA
+ * Three floating pills
+ * ================================================== */
+
+@import "../themes/catppuccin/mocha.css";
+
+/* ==================================================
+ * GLOBAL TYPOGRAPHY
+ * ================================================== */
+
+* {
+    font-family: "System San Francisco Display",
+                 "Noto Sans",
+                 "Noto Sans Malayalam UI",
+                 "Symbols Nerd Font",
+                 "Font Awesome 6 Free";
+
+    font-size: 12px;
+    font-weight: 500;
+    min-height: 0;
+}
+
+
+/* ==================================================
+ * MAIN BAR
+ * ================================================== */
+
+window#waybar {
+    background-color: transparent;
+    color: @text;
+
+    /* Alternative: traditional solid bar */
+    /* background-color: @base; */
+}
+
+
+/* ==================================================
+ * THREE FLOATING PILLS
+ * ================================================== */
+
+.modules-left,
+.modules-center,
+.modules-right {
+    background-color: @base;
+
+    /* Alternative: translucent background */
+    /* background-color: rgba(30, 30, 46, 0.88); */
+
+    border: 1px solid @surface1;
+    border-radius: 999px;
+
+    /* Alternative: rectangular modules */
+    /* border-radius: 0; */
+
+    margin: 0;
+    padding: 3px 8px;
+}
+
+.modules-left {
+    padding: 3px 5px;
+}
+
+.modules-center {
+    padding: 3px 14px;
+}
+
+.modules-right {
+    padding: 3px 8px;
+}
+
+
+/* ==================================================
+ * WORKSPACES
+ * ================================================== */
+
+#workspaces {
+    margin: 0;
+    padding: 0;
+}
+
+#workspaces button {
+    background: transparent;
+    color: @subtext0;
+
+    border: none;
+    border-radius: 999px;
+    box-shadow: none;
+    text-shadow: none;
+
+    margin: 0;
+    padding: 0 8px;
+    min-width: 0;
+
+    transition: background-color 150ms ease,
+                color 150ms ease;
+}
+
+#workspaces button label {
+    font-family: "Noto Sans Malayalam UI",
+                 "Noto Sans",
+                 "Symbols Nerd Font",
+                 "Font Awesome 6 Free";
+}
+
+#workspaces button:hover {
+    background: @surface0;
+    color: @lavender;
+    box-shadow: none;
+}
+
+#workspaces button.active {
+    background: @surface0;
+    color: @mauve;
+    font-weight: 600;
+}
+
+#workspaces button.active:hover {
+    background: @surface1;
+    color: @mauve;
+}
+
+#workspaces button.urgent {
+    background: @red;
+    color: @crust;
+}
+
+#workspaces button.empty:not(.active) {
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+}
+
+
+/* ==================================================
+ * COMMON STATUS MODULE GEOMETRY
+ * ================================================== */
+
+#clock,
+#network,
+#pulseaudio,
+#temperature,
+#battery,
+#tray,
+#custom-notification {
+    padding: 0 7px;
+    margin: 0;
+    border-radius: 999px;
+}
+
+#network:hover,
+#pulseaudio:hover,
+#temperature:hover,
+#battery:hover,
+#custom-notification:hover {
+    background-color: @surface0;
+}
+
+
+/* ==================================================
+ * CLOCK
+ * ================================================== */
+
+#clock {
+    color: @text;
+    font-weight: 600;
+    padding: 0 2px;
+}
+
+
+/* ==================================================
+ * NETWORK
+ * ================================================== */
+
+#network {
+    color: @blue;
+}
+
+#network.disconnected {
+    color: @red;
+}
+
+#network.disabled {
+    color: @overlay0;
+}
+
+
+/* ==================================================
+ * AUDIO
+ * ================================================== */
+
+#pulseaudio {
+    color: @mauve;
+}
+
+#pulseaudio.muted {
+    color: @overlay0;
+}
+
+
+/* ==================================================
+ * TEMPERATURE
+ * ================================================== */
+
+#temperature {
+    color: @peach;
+}
+
+#temperature.critical {
+    color: @red;
+    font-weight: 700;
+}
+
+
+/* ==================================================
+ * BATTERY
+ * ================================================== */
+
+#battery {
+    color: @green;
+    font-weight: 600;
+}
+
+#battery.charging,
+#battery.plugged,
+#battery.full {
+    color: @green;
+}
+
+#battery.warning:not(.charging):not(.plugged) {
+    color: @yellow;
+}
+
+#battery.critical:not(.charging):not(.plugged) {
+    color: @red;
+    font-weight: 700;
+}
+
+
+/* ==================================================
+ * SYSTEM TRAY
+ * ================================================== */
+
+#tray {
+    color: @text;
+    padding: 0 5px;
+}
+
+#tray > .passive {
+    -gtk-icon-effect: dim;
+}
+
+#tray > .needs-attention {
+    -gtk-icon-effect: highlight;
+    background-color: @surface0;
+}
+
+
+/* ==================================================
+ * SWAYNC NOTIFICATIONS
+ * Prepared for the notification integration step
+ * ================================================== */
+
+#custom-notification {
+    color: @lavender;
+}
+
+#custom-notification.notification {
+    color: @mauve;
+}
+
+#custom-notification.dnd-notification,
+#custom-notification.dnd-none {
+    color: @overlay0;
+}
+
+
+/* ==================================================
+ * TOOLTIPS
+ * ================================================== */
+
+tooltip {
+    background-color: @mantle;
+    color: @text;
+
+    border: 1px solid @surface1;
+    border-radius: 10px;
+
+    padding: 8px;
+}
+
+tooltip label {
+    color: @text;
+    padding: 4px;
+}
+
+
+/* ==================================================
+ * CONTEXT MENUS
+ * ================================================== */
+
+menu {
+    background-color: @mantle;
+    color: @text;
+
+    border: 1px solid @surface1;
+    border-radius: 10px;
+    padding: 5px;
+}
+
+menuitem {
+    color: @text;
+    border-radius: 6px;
+    padding: 5px 10px;
+}
+
+menuitem:hover {
+    background-color: @surface0;
+    color: @mauve;
+}
+/* ==================================================
+   HYPRLAND SUBMAP / RESIZE MODE INDICATOR
+   ================================================== */
+
+#submap {
+    background-color: @peach;
+    color: @crust;
+
+    border-radius: 999px;
+    padding: 0 10px;
+    margin: 0 4px;
+
+    font-weight: 700;
+
+    /* Alternative: mauve indicator */
+    /* background-color: @mauve; */
+
+    /* Alternative: outlined indicator */
+    /* background-color: transparent; */
+    /* color: @peach; */
+    /* border: 1px solid @peach; */
+
+    /* Alternative: square indicator */
+    /* border-radius: 0; */
+}
+

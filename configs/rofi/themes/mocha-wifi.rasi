@@ -1,0 +1,134 @@
+/* ==================================================
+   CATPPUCCIN MOCHA — WI-FI MENU
+   ================================================== */
+
+* {
+    base:       #1e1e2e;
+    mantle:     #181825;
+    crust:      #11111b;
+    surface0:   #313244;
+    surface1:   #45475a;
+    text:       #cdd6f4;
+    subtext:    #a6adc8;
+    mauve:      #cba6f7;
+    blue:       #89b4fa;
+    green:      #a6e3a1;
+    red:        #f38ba8;
+
+    background-color: transparent;
+    text-color: @text;
+
+    font: "Noto Sans, Symbols Nerd Font 11";
+
+    /* Alternative font */
+    /* font: "FiraCode Nerd Font 11"; */
+}
+
+window {
+    location: northeast;
+    anchor: northeast;
+
+    x-offset: -12px;
+    y-offset: 52px;
+
+    width: 380px;
+
+    background-color: @base;
+
+    border: 2px;
+    border-color: @mauve;
+    border-radius: 16px;
+
+    padding: 14px;
+
+    /* Alternative: centred menu */
+    /* location: center; */
+    /* anchor: center; */
+    /* x-offset: 0px; */
+    /* y-offset: 0px; */
+
+    /* Alternative: wider menu */
+    /* width: 450px; */
+}
+
+mainbox {
+    spacing: 10px;
+    children: [inputbar, message, listview];
+}
+
+inputbar {
+    children: [prompt, entry];
+    spacing: 10px;
+    padding: 10px;
+
+    background-color: @surface0;
+    border-radius: 10px;
+}
+
+prompt {
+    text-color: @mauve;
+    font: "Noto Sans Bold 13";
+}
+
+entry {
+    placeholder: "Search networks...";
+    placeholder-color: @subtext;
+}
+
+message {
+    padding: 6px;
+}
+
+textbox {
+    text-color: @subtext;
+}
+
+listview {
+    lines: 10;
+    columns: 1;
+
+    fixed-height: false;
+    scrollbar: true;
+
+    spacing: 5px;
+
+    /* Alternative: compact list */
+    /* lines: 6; */
+}
+
+/* Native icon-theme alternative */
+/*
+element-icon {
+    size: 22px;
+    background-color: transparent;
+}
+*/
+
+element {
+    children: [element-text];
+
+    padding: 10px;
+    spacing: 10px;
+
+    background-color: @surface0;
+    border-radius: 10px;
+}
+
+element-text {
+    background-color: transparent;
+    text-color: inherit;
+    vertical-align: 0.5;
+}
+element selected.normal {
+    background-color: @mauve;
+    text-color: @crust;
+}
+
+
+
+scrollbar {
+    width: 4px;
+    handle-width: 4px;
+    handle-color: @surface1;
+    border-radius: 999px;
+}

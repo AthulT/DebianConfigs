@@ -1,0 +1,21 @@
+{
+    "hyprland/submap": {
+        "format": "󰩨 {}",
+        "max-length": 20,
+        "tooltip": false,
+        "always-on": false,
+
+        // Alternative: text only
+        // "format": "{}",
+
+        // Alternative: icon only
+        // "format": "󰩨",
+
+        // Alternative: always show current mode
+        // "always-on": true,
+
+        "rewrite": {
+            "resize": "RESIZE"
+        }
+    }
+}
