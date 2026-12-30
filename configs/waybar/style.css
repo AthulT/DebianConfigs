@@ -139,7 +139,7 @@ window#waybar {
 #clock,
 #network,
 #pulseaudio,
-#temperature,
+#custom-temperature,
 #battery,
 #tray,
 #custom-notification {
@@ -150,7 +150,7 @@ window#waybar {
 
 #network:hover,
 #pulseaudio:hover,
-#temperature:hover,
+#custom-temperature:hover,
 #battery:hover,
 #custom-notification:hover {
     background-color: @surface0;
@@ -202,11 +202,12 @@ window#waybar {
  * TEMPERATURE
  * ================================================== */
 
-#temperature {
-    color: @peach;
+#custom-temperature {
+    color: @green;
+    /* Alternative: color: @peach; */
 }
 
-#temperature.critical {
+#custom-temperature.critical {
     color: @red;
     font-weight: 700;
 }

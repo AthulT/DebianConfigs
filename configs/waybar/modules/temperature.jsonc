@@ -1,23 +1,24 @@
 {
-    "temperature": {
+    "custom/temperature": {
+        "exec": "~/.config/hypr/scripts/cpu-temperature.sh",
+        "return-type": "json",
         "interval": 5,
-
-        // Intel CPU package temperature
-        "hwmon-path-abs": "/sys/devices/platform/coretemp.0/hwmon",
-        "input-filename": "temp1_input",
-
-        // Alternative: direct sensor path (may change on reboot)
-        // "hwmon-path": "/sys/class/hwmon/hwmon6/temp1_input",
-
-        "critical-threshold": 85,
-
-        "format": " {temperatureC}°C",
-        "format-critical": " {temperatureC}°C",
-
-        // Alternative: original i3status format
-        // "format": " Temp: {temperatureC} °C",
-
+        "format": "{}",
         "tooltip": true,
-        "tooltip-format": "CPU package: {temperatureC}°C"
+        "escape": true
     }
+
+    // Alternative: native Waybar temperature module.
+    // Replace the custom module above with this configuration
+    // and use "temperature" in modules-right.
+    //
+    // "temperature": {
+    //     "interval": 5,
+    //     "critical-threshold": 85,
+    //     "format": " {temperatureC}°C",
+    //     "format-critical": " {temperatureC}°C",
+    //     "tooltip-format": "CPU Package: {temperatureC}°C",
+    //     "hwmon-path-abs": "/sys/devices/platform/coretemp.0/hwmon",
+    //     "input-filename": "temp1_input"
+    // }
 }

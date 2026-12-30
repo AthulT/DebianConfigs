@@ -2,12 +2,18 @@
 
 set -euo pipefail
 
-INTERNAL="eDP-1"
+. "$HOME/.config/hypr/scripts/hardware.sh"
+
+INTERNAL=""
+INTERNAL_MODE=$(hardware_get INTERNAL_MODE preferred)
+INTERNAL_SCALE=$(hardware_number INTERNAL_SCALE 1 0.5 4)
+INTERNAL_POSITION=$(hardware_get INTERNAL_POSITION 0x0)
 THEME="$HOME/.config/rofi/themes/mocha-display.rasi"
 LOCK="$XDG_RUNTIME_DIR/hypr-display-menu.lock"
 
-EXTERNAL_SCALE=1
-EXTERNAL_POSITION="auto-right"
+EXTERNAL_MODE=$(hardware_get EXTERNAL_MODE preferred)
+EXTERNAL_SCALE=$(hardware_number EXTERNAL_SCALE 1 0.5 4)
+EXTERNAL_POSITION=$(hardware_get EXTERNAL_POSITION auto-right)
 CONFIRM_TIMEOUT=15
 
 # Alternative configurations
@@ -41,16 +47,16 @@ monitor_eval() {
 }
 
 enable_internal() {
-    monitor_eval '
+    monitor_eval "
         hl.monitor({
-            output = "eDP-1",
-            mode = "1920x1080@60.00100",
-            position = "0x0",
-            scale = 1.2,
-            mirror = "",
+            output = \"$INTERNAL\",
+            mode = \"$INTERNAL_MODE\",
+            position = \"$INTERNAL_POSITION\",
+            scale = $INTERNAL_SCALE,
+            mirror = \"\",
             disabled = false
         })
-    '
+    "
 }
 
 enable_external() {
@@ -60,7 +66,7 @@ enable_external() {
     monitor_eval "
         hl.monitor({
             output = \"$output\",
-            mode = \"preferred\",
+            mode = \"$EXTERNAL_MODE\",
             position = \"$EXTERNAL_POSITION\",
             scale = $EXTERNAL_SCALE,
             mirror = \"$mirror\",
@@ -87,6 +93,20 @@ is_enabled() {
 while true; do
 
     MONITORS=$(get_monitors)
+
+    INTERNAL=$(hardware_internal_output "$MONITORS")
+
+    # Desktop systems without a detected internal display.
+    if [ -z "$INTERNAL" ]; then
+        CHOICE=$(printf "%s\n" "Advanced display settings" "Cancel" |
+            menu "Display configuration" "No internal laptop display detected.") || exit 0
+
+        if [ "$CHOICE" = "Advanced display settings" ]; then
+            wdisplays 9>&- &
+        fi
+
+        exit 0
+    fi
 
     mapfile -t EXTERNALS < <(
         jq -r --arg internal "$INTERNAL" '
@@ -149,6 +169,20 @@ case "$CHOICE" in
 esac
 
 # Validate connector names before inserting into Lua.
+[[ "$INTERNAL" =~ ^[a-zA-Z0-9_-]+$ ]] || exit 1
+
+for value in "$INTERNAL_MODE" "$EXTERNAL_MODE"; do
+    [[ "$value" =~ ^(preferred|highres|highrr|maxwidth|[0-9]+x[0-9]+(@[0-9]+([.][0-9]+)?)?)$ ]] || exit 1
+done
+
+for value in "$INTERNAL_POSITION" "$EXTERNAL_POSITION"; do
+    [[ "$value" =~ ^(auto(-left|-right|-up|-down)?|-?[0-9]+x-?[0-9]+)$ ]] || exit 1
+done
+
+# Validate numeric scales before generating Lua expressions.
+for value in "$INTERNAL_SCALE" "$EXTERNAL_SCALE"; do
+    [[ "$value" =~ ^[0-9]+([.][0-9]+)?$ ]] || exit 1
+done
 for output in "${EXTERNALS[@]}"; do
     [[ "$output" =~ ^[a-zA-Z0-9_-]+$ ]] || exit 1
 done

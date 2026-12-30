@@ -1,0 +1,10 @@
+configuration {
+    // Execute an entry with a single left-click.
+    me-select-entry: "";
+    me-accept-entry: "MousePrimary";
+
+    // Alternative: select with single-click,
+    // execute with double-click.
+    // me-select-entry: "MousePrimary";
+    // me-accept-entry: "MouseDPrimary";
+}

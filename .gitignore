@@ -1,0 +1,84 @@
+##################################################
+# DEBIAN CONFIGURATION REPOSITORY
+# Git ignore rules
+##################################################
+
+# Editor temporary files
+*~
+*.swp
+*.swo
+*.tmp
+.DS_Store
+Thumbs.db
+
+# Python generated files
+__pycache__/
+*.pyc
+*.pyo
+
+# Local environment and personal configuration
+/.env
+/.env.local
+/configs/hypr-local/
+/configs/hypr/personal/
+/.config-backups/
+/backups/
+
+# Hyprland temporary files
+/configs/hypr/**/*.bak
+/configs/hypr/**/*.backup
+/configs/hypr/**/*.old
+/configs/hypr/**/*.orig
+/configs/hypr/**/*.log
+/configs/hypr/**/*.pre-*
+/configs/hypr/**/*-test.conf
+/configs/hypr/**/*.tmp.*
+
+# Waybar temporary files
+/configs/waybar/**/*.bak
+/configs/waybar/**/*.backup
+/configs/waybar/**/*.old
+/configs/waybar/**/*.orig
+/configs/waybar/**/*.log
+/configs/waybar/**/*.pre-*
+
+# Kitty temporary files
+/configs/kitty/**/*.bak
+/configs/kitty/**/*.backup
+/configs/kitty/**/*.old
+/configs/kitty/**/*.log
+
+# Rofi temporary files
+/configs/rofi/**/*.bak
+/configs/rofi/**/*.backup
+/configs/rofi/**/*.log
+
+# SwayNC temporary files
+/configs/swaync/**/*.bak
+/configs/swaync/**/*.backup
+/configs/swaync/**/*.pre-*
+/configs/swaync/**/*.log
+
+# SwayOSD temporary files
+/configs/swayosd/**/*.bak
+/configs/swayosd/**/*.backup
+/configs/swayosd/**/*.log
+
+# Theme temporary files
+/configs/themes/**/*.bak
+/configs/themes/**/*.backup
+
+# Future installer runtime artifacts
+/install.log
+/install-*.log
+/.installer-state/
+/.install-cache/
+
+##################################################
+# INTENTIONAL GENERATED CONFIGURATIONS
+##################################################
+
+!/configs/hypr/hyprland.consolidated.lua
+!/configs/hypr/hyprlock.verified-complete.conf
+!/configs/waybar/modules/workspaces.full-labels.jsonc
+!/configs/swaync/style.default.css

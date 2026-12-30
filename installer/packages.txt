@@ -1,0 +1,170 @@
+# DebianConfigs desktop dependencies
+# Target: Debian Forky/Sid
+# Tested Hyprland baseline: 0.57.2
+#
+# One package per line.
+# Empty lines and comments are ignored.
+# APT resolves transitive library dependencies.
+
+# ============================================================
+# Installation and maintenance utilities
+# ============================================================
+
+bash
+coreutils
+diffutils
+file
+python3
+findutils
+grep
+sed
+gawk
+util-linux
+git
+curl
+ca-certificates
+rsync
+stow
+jq
+lua5.4
+fontconfig
+xdg-utils
+libglib2.0-bin
+libnotify-bin
+sudo
+
+# ============================================================
+# Hyprland ecosystem
+# ============================================================
+
+hyprland
+hypridle
+hyprlock
+hyprpaper
+hyprlauncher
+hyprshutdown
+hyprland-guiutils
+hyprpolkitagent
+
+# ============================================================
+# Desktop applications
+# ============================================================
+
+waybar
+rofi
+kitty
+nemo
+sway-notification-center
+swayosd
+
+# ============================================================
+# Networking
+# ============================================================
+
+network-manager
+network-manager-applet
+nm-connection-editor
+
+# Legacy package name, unavailable on tested Debian Forky:
+# network-manager-gnome
+
+# ============================================================
+# Bluetooth
+# ============================================================
+
+bluez
+blueman
+bluez-obexd
+rfkill
+
+# ============================================================
+# Audio and media
+# ============================================================
+
+pipewire
+pipewire-audio
+pipewire-alsa
+pipewire-pulse
+wireplumber
+libspa-0.2-bluetooth
+pulseaudio-utils
+playerctl
+
+# ============================================================
+# Brightness and display management
+# ============================================================
+
+brightnessctl
+wdisplays
+wlr-randr
+
+# ============================================================
+# Screenshots and clipboard
+# ============================================================
+
+grim
+slurp
+wl-clipboard
+
+# ============================================================
+# Desktop integration
+# ============================================================
+
+dbus-user-session
+polkitd
+accountsservice
+gnome-keyring
+libpam-gnome-keyring
+xdg-desktop-portal
+xdg-desktop-portal-hyprland
+xdg-desktop-portal-gtk
+xwayland
+qt6-wayland
+qtwayland5
+
+# ============================================================
+# Browsers used by configured shortcuts
+# ============================================================
+
+chromium
+firefox-esr
+torbrowser-launcher
+
+# ============================================================
+# System fonts
+# Repository fonts are installed separately.
+# All 41 repository font files are preserved.
+# ============================================================
+
+fonts-noto-core
+fonts-noto-extra
+fonts-noto-ui-core
+fonts-noto-ui-extra
+fonts-noto-mono
+fonts-noto-color-emoji
+fonts-noto-cjk
+fonts-noto-cjk-extra
+fonts-noto-unhinted
+fonts-font-awesome
+fonts-urw-base35
+
+# ============================================================
+# Optional display manager
+# Existing display managers must not be replaced automatically.
+# ============================================================
+
+# lightdm
+# lightdm-gtk-greeter
+
+# ============================================================
+# Optional applications and hardware-specific packages
+# ============================================================
+
+# kdenlive
+# octave
+# bluez-firmware
+# firmware-iwlwifi
+# firmware-amd-graphics
+# firmware-misc-nonfree
+# seatd
+# uwsm

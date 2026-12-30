@@ -1,5 +1,16 @@
 {
     "battery": {
+        // Automatic battery and adapter detection (default).
+        // No machine-specific device names are required.
+
+        // Alternative: explicitly select a battery.
+        // "bat": "BAT0",
+        // "bat": "BAT1",
+
+        // Alternative: explicitly select a power adapter.
+        // "adapter": "AC",
+        // "adapter": "ACAD",
+
         "interval": 5,
 
         "states": {

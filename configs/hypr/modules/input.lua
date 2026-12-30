@@ -74,26 +74,7 @@ hl.gesture({
 -- DEVICE-SPECIFIC CONFIGURATION
 -- ==================================================
 
-hl.device({
-    name = "elan-trackpoint",
-    sensitivity = 0,
-    natural_scroll = true,
 
-    -- Alternative: faster TrackPoint
-    -- sensitivity = 0.3,
-
-    -- Alternative: traditional scrolling
-    -- natural_scroll = false,
-})
-
-hl.device({
-    name = "elan-touchpad",
-    sensitivity = 0,
-    natural_scroll = true,
-
-    -- Alternative: faster touchpad
-    -- sensitivity = 0.3,
-})
 
 -- Example: external mouse configuration
 -- hl.device({
@@ -101,3 +82,39 @@ hl.device({
 --     sensitivity = -0.5,
 --     natural_scroll = false,
 -- })
+
+-- ==================================================
+-- OPTIONAL LOCAL INPUT DEVICE OVERRIDES
+-- ==================================================
+
+local hardware = require("modules.hardware")
+
+local function configure_device(name)
+    -- Automatic mode inherits the global input settings.
+    if name == "auto" or name == "" then
+        return
+    end
+
+    -- Reject malformed device names.
+    if not name:match("^[%w_.-]+$") then
+        return
+    end
+
+    hl.device({
+        name = name,
+        sensitivity = 0,
+        natural_scroll = true,
+
+        -- Alternative: slower pointer
+        -- sensitivity = -0.3,
+
+        -- Alternative: faster pointer
+        -- sensitivity = 0.3,
+
+        -- Alternative: traditional scrolling
+        -- natural_scroll = false,
+    })
+end
+
+configure_device(hardware.get("TRACKPOINT_DEVICE", "auto"))
+configure_device(hardware.get("TOUCHPAD_DEVICE", "auto"))

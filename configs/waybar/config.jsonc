@@ -32,7 +32,6 @@
         "~/.config/waybar/modules/tray.jsonc",
         "~/.config/waybar/modules/notifications.jsonc",
         "~/.config/waybar/modules/submap.jsonc",
-        "~/.config/waybar/modules/network.jsonc",
         "~/.config/waybar/modules/bluetooth.jsonc",
     ],
 
@@ -70,16 +69,16 @@
     // "modules-right": ["battery", "custom/notification"],
     //
     // Alternative: hide Bluetooth
-    // "modules-right": ["network", "pulseaudio", "temperature", "battery", "tray", "custom/notification"],
+    // "modules-right": ["network", "pulseaudio", "custom/temperature", "battery", "tray", "custom/notification"],
     //
     // Alternative: hide Wi-Fi
-    // "modules-right": ["bluetooth", "pulseaudio", "temperature", "battery", "tray", "custom/notification"],
+    // "modules-right": ["bluetooth", "pulseaudio", "custom/temperature", "battery", "tray", "custom/notification"],
     //
     // Alternative: hide CPU temperature
     // "modules-right": ["network", "bluetooth", "pulseaudio", "battery", "tray", "custom/notification"],
     //
     // Alternative: hide system tray
-    // "modules-right": ["network", "bluetooth", "pulseaudio", "temperature", "battery", "custom/notification"],
+    // "modules-right": ["network", "bluetooth", "pulseaudio", "custom/temperature", "battery", "custom/notification"],
     //
     // Individual modules can also be commented out below.
     // Enable only one modules-right array at a time.
@@ -88,7 +87,7 @@
         "network",
         "bluetooth",
         "pulseaudio",
-        "temperature",
+        "custom/temperature",
         "battery",
         "tray",
         "custom/notification"

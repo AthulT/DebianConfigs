@@ -47,7 +47,7 @@ hl.bind(
 hl.bind(
     mainMod .. " + SHIFT + M",
     hl.dsp.exec_cmd(
-        "chromium https://meet.google.com/ymi-dpag-eqk"
+        "~/.config/hypr/scripts/meeting.sh"
     )
 )
 
@@ -237,38 +237,19 @@ hl.bind(
 -- DISPLAY BRIGHTNESS CONTROLS
 -- ==================================================
 
-local brightness_step = 5
-local brightness_min = 2
-local brightness_device = "intel_backlight"
-
--- Alternative: finer brightness adjustment
--- local brightness_step = 2
-
--- Alternative: larger brightness adjustment
--- local brightness_step = 10
-
--- Alternative: higher minimum brightness
--- local brightness_min = 5
+-- Brightness settings and hardware detection are managed by:
+-- ~/.config/hypr-local/hardware.conf
+-- ~/.config/hypr/scripts/brightness.sh
 
 hl.bind(
     "XF86MonBrightnessUp",
-    hl.dsp.exec_cmd(
-        "swayosd-client --brightness +" ..
-        brightness_step ..
-        " --min-brightness " .. brightness_min ..
-        " --device " .. brightness_device
-    ),
+    hl.dsp.exec_cmd("~/.config/hypr/scripts/brightness.sh up"),
     { locked = true, repeating = true }
 )
 
 hl.bind(
     "XF86MonBrightnessDown",
-    hl.dsp.exec_cmd(
-        "swayosd-client --brightness -" ..
-        brightness_step ..
-        " --min-brightness " .. brightness_min ..
-        " --device " .. brightness_device
-    ),
+    hl.dsp.exec_cmd("~/.config/hypr/scripts/brightness.sh down"),
     { locked = true, repeating = true }
 )
 
