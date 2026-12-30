@@ -29,6 +29,7 @@ suites=(
     test-centre-panel
     test-assets
     test-services
+    test-display-manager
     test-installer
 )
 passed=0

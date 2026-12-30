@@ -1,8 +1,9 @@
 # DebianConfigs — Hyprland desktop
 
 A modular, repository-managed Hyprland setup for Debian Forky/Sid. The tested
-desktop baseline is Hyprland 0.57.2. Installer v1.0.0 has passed live desktop and regression testing.
-Fresh VM installation testing has been deferred.
+desktop baseline is Hyprland 0.57.2. Installer v1.0.0 passed live desktop
+and regression testing. v1.1.0 adds conditional greetd + tuigreet provisioning.
+Fresh VM installation and actual greetd boot testing remain deferred.
 
 ## What is included
 
@@ -16,6 +17,8 @@ Fresh VM installation testing has been deferred.
   overrides. Normal CPU temperature is green; critical temperature is red.
 - PipeWire/WirePlumber audio, desktop portals and session-aware user service
   startup; existing display managers and unrelated desktop services are preserved.
+- On a fresh machine without a display manager, greetd + tuigreet provides a
+  lightweight terminal login, with Hyprland as the initial desktop session.
 - All repository TTF/OTF fonts (41 at the tested baseline), Debian Noto
   packages including Malayalam support, Font Awesome, Nerd Fonts and wallpapers.
 
@@ -49,14 +52,19 @@ repositories are reused unless `--update` is requested. The initial standalone
 dry-run does not clone, install packages or create state. Never run the entire
 installer under sudo. APT may request sudo for selected system operations.
 
-Log out and choose Hyprland from the existing login manager after installation.
-The installer does not change the default login session or replace an existing
-display manager. For a terminal-only installation, consult your login/session
-setup separately.
+If a display manager already exists, log out and choose Hyprland from it.
+The installer never replaces an existing display manager or changes its default
+session. On a fresh console-only installation, full installation (or update)
+installs Debian's greetd and tuigreet after validating the desktop, enables
+greetd, and selects graphical boot if the previous default was multi-user.target.
+Reboot when ready; the login screen defaults to Hyprland, remembers successful
+per-user choices and offers installed sessions via F3. The theme uses an ANSI
+approximation of Mocha; the Dune image remains the desktop/lock-screen wallpaper,
+not a terminal-greeter background. See [login manager setup](../installer/GREETD.md).
 
 | Mode | Purpose |
 | --- | --- |
-| `./install.sh` | Install required packages, configuration links, assets and services |
+| `./install.sh` | Install packages, configuration links, assets, services and conditional login manager |
 | `./install.sh --packages-only` | Install/reconcile dependencies without deploying configs |
 | `./install.sh --configs-only` | Reconcile links, hardware file, fonts, wallpapers and user drop-ins |
 | `./install.sh --update` | Snapshot, fast-forward Git pull, reconcile packages/configs |
@@ -66,6 +74,8 @@ setup separately.
 
 Package names live in [installer/packages.txt](../installer/packages.txt).
 Optional applications and hardware-specific packages are commented out.
+Fresh login-manager packages are in [installer/greetd/packages.txt](../installer/greetd/packages.txt);
+packages-only and configs-only deliberately do not provision a login manager.
 
 ## Repository layout and configuration workflow
 
@@ -73,6 +83,7 @@ Optional applications and hardware-specific packages are commented out.
 DebianConfigs/
   install.sh
   installer/                  Installer modules, documentation and tests
+    greetd/                   Fresh-install package manifest and system config
   configs/
     hypr/                     Main Lua entry point, modules, scripts, themes
     waybar/                   JSONC modules, stylesheet, notification listener
@@ -220,7 +231,7 @@ Git records canonical configuration history. Snapshots record the managed
 filesystem objects and local assets, including original copied configurations
 or symlink targets; they do not capture the bytes behind a Stow symlink.
 A rollback will not undo a Git pull, package installation, service enablement,
-arbitrary personal files or system-wide changes. An old link can become dangling
+arbitrary personal files or system-wide changes (including greetd). An old link can become dangling
 if its canonical file was removed. Restore or reconcile the desired Git version
 deliberately, then run `./install.sh --configs-only`.
 
@@ -250,7 +261,7 @@ personal settings or files that were never committed.
 - Run all regression suites using the target Debian packages.
 - Reboot, verify lock/unlock, suspend/resume, displays, audio, menus, tray,
   calendar/notifications and services.
-- Fresh Debian Forky VM testing: deferred.
+- Fresh Debian Forky VM testing including greetd login/logout: deferred.
 - Review licensing/permissions for redistributed assets, especially fonts and
   wallpaper images; preserve their notices and do not assume public redistribution
   is permitted merely because an asset exists in Git.

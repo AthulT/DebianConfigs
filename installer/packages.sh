@@ -131,6 +131,8 @@ packages_install()
 
     if (( DRY_RUN )); then
         log "Using existing APT metadata in dry-run mode."
+    elif [[ "${1:-refresh}" == reuse-metadata ]]; then
+        log "Reusing APT metadata refreshed by the desktop package stage."
     else
         run sudo apt-get update
     fi

@@ -1,4 +1,4 @@
-# Installer integration — 1.0.0
+# Installer integration — 1.1.0
 
 This release uses GNU Stow for all seven desktop configurations and the two
 individual systemd user drop-ins. The canonical files remain in `configs/`;
@@ -40,6 +40,10 @@ and sets up services. Config-only mode skips package and service enablement but
 reloads user systemd unit definitions when a manager is available. The installer
 does not force a restart of the graphical session; log out and back in after a
 successful deployment. Use `--yes` for explicitly confirmed noninteractive use.
+Full and update modes conditionally provision greetd + tuigreet after desktop
+validation and the user-file transaction succeeds. The existing display manager,
+active graphical sessions and i3/Sway configurations are preserved. See
+[GREETD.md](GREETD.md) for the separate system-wide scope and recovery procedure.
 
 After this version is committed and pushed, a fresh machine can download just
 the raw `install.sh` from the repository and execute it. It clones the repository
@@ -69,7 +73,7 @@ a pre-rollback safety snapshot first; automatic recovery on failed installation
 uses the exact pre-installation snapshot. A failed operation retains its log
 and backup even when managed-file recovery succeeds.
 
-Package installation, Git pulls, service enablement/activation, and arbitrary
+Package installation, Git pulls, service enablement/activation, greetd setup, and arbitrary
 changes outside the 14 managed paths are **not** rolled back. Font cache and user
 systemd definitions are refreshed after restoration if available. A successful
 rollback does not restart graphical applications. No filesystem transaction is

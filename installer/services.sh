@@ -221,7 +221,7 @@ services_system()
     fi
 
     log "Preserving AccountsService and Polkit activation."
-    log "Preserving existing display manager."
+    log "Display-manager provisioning is handled separately after desktop validation."
 }
 
 services_user()

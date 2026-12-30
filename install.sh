@@ -8,7 +8,7 @@ set -Eeuo pipefail
 # Tested desktop: Hyprland 0.57.2
 # ============================================================
 
-INSTALLER_VERSION="1.0.0"
+INSTALLER_VERSION="1.1.0"
 
 REPO_URL="https://github.com/AthulT/DebianConfigs.git"
 REPO_BRANCH="main"
@@ -127,6 +127,7 @@ Managed configurations:
 
 Desktop files are linked to configs/ using GNU Stow.
 Rollback restores managed filesystem objects, not Git history.
+Full/update installations provision greetd + tuigreet only when no graphical login exists.
 Legacy i3 and Sway configurations are not managed.
 
 All repository fonts are preserved.
@@ -247,6 +248,7 @@ show_plan()
             printf '  - Systemd user manager reload\n'
             printf '  - Service configuration\n'
             printf '  - Installation validation\n'
+            printf '  - Conditional greetd + tuigreet provisioning\n'
             ;;
         packages)
             printf '  - Preflight checks\n'
@@ -269,6 +271,7 @@ show_plan()
             printf '  - Configuration backup\n'
             printf '  - Configuration and asset update\n'
             printf '  - Installation validation\n'
+            printf '  - Conditional greetd + tuigreet provisioning\n'
             ;;
         rollback)
             printf '  - Locate previous installation backup\n'
@@ -415,7 +418,7 @@ load_modules()
     local name
     # Keep module loading restricted to the known installer files.
     bootstrap_path "$MODULE_DIR"
-    for name in path-safety preflight repository packages backup rollback hardware stow-layout deploy assets services validation; do
+    for name in path-safety preflight repository packages backup rollback hardware stow-layout deploy assets services display-manager validation; do
         [[ -f "$MODULE_DIR/$name.sh" && ! -L "$MODULE_DIR/$name.sh" ]] ||
             die "Installer module missing or invalid: $name.sh"
         source "$MODULE_DIR/$name.sh"
@@ -581,11 +584,15 @@ main()
         load_modules
     fi
 
+    display_manager_plan
     if [[ "$MODE" == full || "$MODE" == packages || "$MODE" == update ]]; then
         packages_install
     fi
     if [[ "$MODE" != packages ]]; then
         install_configuration
+        # The user desktop is already verified and its transaction committed.
+        # System-wide package/config changes have their own recovery boundary.
+        display_manager_install
     fi
 
     if (( DRY_RUN )); then

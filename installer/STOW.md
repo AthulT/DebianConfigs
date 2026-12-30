@@ -67,7 +67,7 @@ working files and live links intact). Do not stage local state or backups.
 
 ## Installer integration
 
-Version 1.0.0 uses Stow in full, config-only and update installations.
+Since version 1.0.0 the installer uses Stow in full, config-only and update installations.
 A dry-run previews the allowlist without writing, an installation creates
 a verified snapshot before replacing copied configs, and repeated
 deployment verifies existing links without recopying them. Only obsolete

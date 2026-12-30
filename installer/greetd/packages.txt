@@ -1,0 +1,3 @@
+# Only for a fresh machine with no existing display manager.
+greetd
+tuigreet

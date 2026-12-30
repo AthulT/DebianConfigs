@@ -150,12 +150,10 @@ fonts-font-awesome
 fonts-urw-base35
 
 # ============================================================
-# Optional display manager
-# Existing display managers must not be replaced automatically.
+# Conditional fresh graphical login dependencies
+# See installer/greetd/packages.txt. Existing managers are preserved.
 # ============================================================
 
-# lightdm
-# lightdm-gtk-greeter
 
 # ============================================================
 # Optional applications and hardware-specific packages
