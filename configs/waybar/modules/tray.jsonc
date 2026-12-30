@@ -4,12 +4,15 @@
         "spacing": 8,
         "show-passive-items": false,
 
-        // Hide redundant network and Bluetooth tray icons.
+        // Hide redundant Bluetooth tray icon.
         // Keep their background authentication agents running.
         "icons": {
-            "blueman": false,
-            "nm-applet": true,
-            "nm_applet": true
+            "blueman": false
+            // NetworkManager tray icon remains visible by default.
+            // To hide it, add a comma after the blueman entry
+            // and enable the appropriate ID below with value false.
+            // "nm-applet": false,
+            // "nm_applet": false
         }
 
         // Alternative: substring-based filtering
