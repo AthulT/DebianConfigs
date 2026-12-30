@@ -18,7 +18,7 @@ bash installer/tests/run-all.sh
 git diff --check
 ```
 
-All eleven suites are sandboxed or mock privileged operations. The assets suite
+The regression suites are sandboxed or mock privileged operations. The assets suite
 uses the real repository's fonts and wallpapers. The full pipeline suite uses
 a small artificial fixture and intercepts APT, systemctl and remote Git calls.
 It exercises the deployed shell functions, not a second installer implementation.
@@ -100,9 +100,13 @@ transaction; Git is still never reset automatically.
 
 ## Limitations of the integration verification
 
-Release-specific package availability, the real 41 fonts, exact repository
-configuration syntax, real systemd state and a fresh graphical boot still need
-verification on the supported Debian machine or VM. The orchestration tests
+The live Debian Forky installation and Stow integration have been tested on
+the maintainer's machine. A repeatable clean VM installation and final release
+regression remain pending. The orchestration tests
 mock OS/platform changes and may use a Lua invocation stub only when Lua is
 absent on the test host. The actual installer always requires real Lua syntax
 validation before deploying.
+
+## Backup housekeeping
+
+See [the backup cleanup guide](../docs/HYPRLAND.md#local-backup-cleanup).

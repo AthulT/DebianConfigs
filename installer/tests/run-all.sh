@@ -23,11 +23,11 @@ suites=(
     test-path-integration
     test-backup-safety
     test-backup-integrity
+    test-prune-backups
     test-deploy
     test-stow-migration
     test-centre-panel
     test-assets
-    test-systemd-config
     test-services
     test-installer
 )

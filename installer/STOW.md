@@ -84,5 +84,5 @@ The migration does not undo package or service enablement changes and does not
 guarantee atomic recovery across a power loss, hard termination or concurrent
 external filesystem changes.
 
-The old standalone `systemd-config.sh` module is retained for compatibility
-with earlier snapshots/tests; the main installer no longer loads or uses it.
+The obsolete standalone copy-based systemd deployment module has been
+removed. Both managed drop-ins are now deployed and verified through Stow.

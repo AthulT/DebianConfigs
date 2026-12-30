@@ -1,0 +1,260 @@
+# DebianConfigs — Hyprland desktop
+
+A modular, repository-managed Hyprland setup for Debian Forky/Sid. The tested
+desktop baseline is Hyprland 0.57.2. The installer is currently 0.3.0; a fresh
+VM and final release verification are still pending.
+
+## What is included
+
+- Modular Hyprland Lua configuration and a reproducible consolidated Lua file.
+- Hypridle, Hyprlock, Hyprpaper, Hyprlauncher and the Hyprland polkit agent.
+- Waybar with compact horizontal pills, a clickable centre clock and notification
+  bell; the native SwayNC control centre contains the calendar and notifications.
+- Rofi Wi-Fi, Bluetooth and display menus, NetworkManager applet, SwayOSD,
+  Kitty (existing terminal theme), Nemo and screenshot/clipboard integration.
+- Portable display, brightness and CPU sensor detection with optional machine
+  overrides. Normal CPU temperature is green; critical temperature is red.
+- PipeWire/WirePlumber audio, desktop portals and session-aware user service
+  startup; existing display managers and unrelated desktop services are preserved.
+- All repository TTF/OTF fonts (41 at the tested baseline), Debian Noto
+  packages including Malayalam support, Font Awesome, Nerd Fonts and wallpapers.
+
+Legacy i3 and Sway configurations are retained and are outside the installer
+scope. This is a desktop configuration installer, not an operating-system installer.
+
+## Installation
+
+Use an ordinary user account with working sudo, internet access and Debian
+Forky/Sid APT sources. On a working Debian system:
+
+```bash
+git clone https://github.com/AthulT/DebianConfigs.git ~/DebianConfigs
+cd ~/DebianConfigs
+./install.sh --dry-run
+./install.sh
+```
+
+If Git is unavailable, install Git and CA certificates first, or download
+the standalone installer from the repository after the release is pushed:
+
+```bash
+curl -fL https://raw.githubusercontent.com/AthulT/DebianConfigs/main/install.sh -o install.sh
+# Read and review install.sh before executing it.
+bash install.sh --dry-run
+bash install.sh
+```
+
+The standalone installer clones the repository when absent. Existing
+repositories are reused unless `--update` is requested. The initial standalone
+dry-run does not clone, install packages or create state. Never run the entire
+installer under sudo. APT may request sudo for selected system operations.
+
+Log out and choose Hyprland from the existing login manager after installation.
+The installer does not change the default login session or replace an existing
+display manager. For a terminal-only installation, consult your login/session
+setup separately.
+
+| Mode | Purpose |
+| --- | --- |
+| `./install.sh` | Install required packages, configuration links, assets and services |
+| `./install.sh --packages-only` | Install/reconcile dependencies without deploying configs |
+| `./install.sh --configs-only` | Reconcile links, hardware file, fonts, wallpapers and user drop-ins |
+| `./install.sh --update` | Snapshot, fast-forward Git pull, reconcile packages/configs |
+| `./install.sh --rollback` | Restore the latest verified installation snapshot |
+| `--dry-run` | Preview without making managed filesystem changes |
+| `--yes` | Noninteractive confirmation for the selected installation operation |
+
+Package names live in [installer/packages.txt](../installer/packages.txt).
+Optional applications and hardware-specific packages are commented out.
+
+## Repository layout and configuration workflow
+
+```text
+DebianConfigs/
+  install.sh
+  installer/                  Installer modules, documentation and tests
+  configs/
+    hypr/                     Main Lua entry point, modules, scripts, themes
+    waybar/                   JSONC modules, stylesheet, notification listener
+    kitty/                    Terminal settings and wallpaper assets
+    rofi/                     Menus and styling
+    swaync/                   Native calendar and notification centre
+    swayosd/                  On-screen display
+    themes/                   Shared theme assets
+    systemd/user/             Two Hyprland-specific service drop-ins
+  fonts/                      All repository font files
+  Picutres/Wallpapers/        Existing repository spelling; desktop wallpaper source
+  stow/
+    .gitignore                Generated package exclusion
+    desktop/                  Generated relative-link projection (not tracked)
+```
+
+Edit canonical files in `configs/`. The installer uses GNU Stow to link six
+whole directories, selected Kitty entries and two systemd drop-ins under
+`~/.config` (or `$XDG_CONFIG_HOME`). Kitty and systemd parent directories are
+ordinary directories so unrelated files remain local. There is no copy-back
+step and no `stow --adopt`. Do not manually delete `stow/desktop/` while
+the desktop depends on its links. A new clone recreates the projection.
+
+```bash
+cd ~/DebianConfigs
+bash installer/stow-migrate.sh --verify
+# Edit configs/hypr/modules/keybindings.lua or another canonical file.
+hyprctl reload
+hyprctl configerrors
+# Reconcile new/removed top-level Kitty entries or install changed assets:
+./install.sh --configs-only
+```
+
+The active Hyprland entry point remains `configs/hypr/hyprland.lua`. The
+consolidated file is an alternative, not a second independently edited source.
+Regenerate it from the canonical modules:
+
+```bash
+HYPR_CONFIG_DIR="$PWD/configs/hypr" bash configs/hypr/scripts/consolidate-config.sh
+luac5.4 -p configs/hypr/hyprland.consolidated.lua
+```
+
+See [Stow details](../installer/STOW.md) and
+[installer implementation and recovery](../installer/INTEGRATION.md).
+
+## Keybindings and desktop controls
+
+The authoritative keybindings are in
+[`configs/hypr/modules/keybindings.lua`](../configs/hypr/modules/keybindings.lua),
+[`modules/workspaces.lua`](../configs/hypr/modules/workspaces.lua) and the related
+group, screenshot, resize and display modules. View active bindings in Hyprland:
+
+```bash
+hyprctl -j binds | jq -r '.[] | [.modmask, .key, .dispatcher, (.description // "")] | @tsv'
+```
+
+The first column is the modifier mask reported by Hyprland. The Lua modules
+show the human-readable modifier combinations and configured commands.
+Hardware brightness/media keys use the configured helper scripts.
+Rofi menus use single-click selection.
+
+In Waybar, left-click the clock or bell to toggle the native SwayNC centre.
+The calendar is above the notification list; right-click toggles DND.
+The bell is hidden when history is empty. A new notification while the centre
+is closed displays a dot; opening clears that dot without clearing history.
+Arrivals while the centre is open are marked seen. Clearing all notifications
+hides the bell again. The existing popup notifications remain on the right.
+See [notification implementation and its count-only limitations](../installer/WAYBAR-CENTRE.md).
+
+## Machine-local settings and assets
+
+The installer creates `${XDG_CONFIG_HOME:-$HOME/.config}/hypr-local/hardware.conf`
+only when absent, preserving existing overrides. A value of `auto` enables
+device detection where supported. Examples (edit the existing keys, not a
+second copy):
+
+| Key | Example / meaning |
+| --- | --- |
+| `INTERNAL_OUTPUT` | `auto`, or a connector such as `eDP-1` |
+| `INTERNAL_MODE` | `preferred` or the supported monitor mode |
+| `INTERNAL_SCALE` | `1` or an appropriate fractional scale |
+| `INTERNAL_POSITION` | `0x0` |
+| `EXTERNAL_MODE` | `preferred` |
+| `EXTERNAL_SCALE` | `1` |
+| `EXTERNAL_POSITION` | `auto-right` |
+| `BACKLIGHT_DEVICE` | `auto` |
+| `BRIGHTNESS_STEP`, `BRIGHTNESS_MIN` | `5`, `2` percent |
+| `IDLE_DIM_PERCENT` | `2` percent |
+| `CPU_SENSOR` | `auto` or a valid sensor input path |
+| `TRACKPOINT_DEVICE`, `TOUCHPAD_DEVICE` | `auto` |
+
+These settings are intentionally not stowed. Machine-specific files,
+personal meeting URLs, avatars, private keys, SSH/VPN credentials and live
+desktop state do not belong in Git. Personal meeting configuration is read
+from `~/.local/share/hypr/personal/meeting-url`; keep the directory and file
+private. Use your own meeting link only if desired.
+
+Font installation copies the repository fonts into
+`${XDG_DATA_HOME:-$HOME/.local/share}/fonts/DebianConfigs` and refreshes the
+font cache. Other user fonts are untouched. The desktop wallpaper is
+`~/Pictures/Wallpapers/dune.jpeg` (from `Picutres/Wallpapers/dune.jpg`).
+Kitty uses `~/Pictures/Wallpapers/debian_dune.png` (from
+`configs/kitty/Wallpapers/debian_dune.png`). Its existing theme, transparency
+and mouse configuration come from the canonical Kitty files.
+The Hyprlock avatar is local at `~/.local/share/hyprlock/avatar`; the installer
+preserves a readable existing avatar, uses a suitable local account image,
+or generates a generic fallback.
+
+## Verification and troubleshooting
+
+```bash
+cd ~/DebianConfigs
+bash installer/tests/run-all.sh
+./install.sh --configs-only --dry-run
+bash installer/stow-migrate.sh --verify
+hyprctl configerrors
+systemctl --failed --no-pager
+systemctl --user --failed --no-pager
+```
+
+Use `hyprctl monitors`, `hyprctl devices`, and `brightnessctl --list` for
+hardware diagnostics; use `journalctl --user -b -u swaync.service -u
+hyprpolkitagent.service` for notification/authentication issues.
+After a SwayNC change, use `swaync-client -R` and `swaync-client -rs`; restart
+SwayNC when its window placement changes, then restart Waybar or log out/in
+as appropriate. Use `notify-send "Desktop test" "Notification verification"`
+to check the bell and control centre. Do not start a second notification daemon.
+
+For a stale consolidated file, regenerate it rather than editing it manually.
+If a linked configuration appears broken, verify the Stow layout before
+changing it. Foreign symlinks, missing sources and unsafe permissions are
+refused; correct the source/destination deliberately before retrying.
+A clean Git checkout is necessary for `--update`, which uses fast-forward-only
+pulls. It never silently discards local changes.
+
+## Backups, rollback and updates
+
+Installer state is at
+`${XDG_STATE_HOME:-$HOME/.local/state}/debianconfigs/`. Versioned snapshots
+are under `backups/`, logs under `logs/`. The installer verifies the complete
+SHA-256 inventory before restoration. Run `./install.sh --rollback --dry-run`
+before a deliberate rollback.
+
+Git records canonical configuration history. Snapshots record the managed
+filesystem objects and local assets, including original copied configurations
+or symlink targets; they do not capture the bytes behind a Stow symlink.
+A rollback will not undo a Git pull, package installation, service enablement,
+arbitrary personal files or system-wide changes. An old link can become dangling
+if its canonical file was removed. Restore or reconcile the desired Git version
+deliberately, then run `./install.sh --configs-only`.
+
+### Local backup cleanup
+
+```bash
+bash installer/prune-backups.sh --dry-run
+```
+
+This reports verified duplicate installer snapshots and lists distinct,
+invalid, legacy and manual backups. It does not modify anything. Once the
+working tree is clean and its HEAD matches the GitHub main branch, run
+`bash installer/prune-backups.sh --apply` to remove verified duplicate
+snapshots after reviewing the plan and confirming. Use `--review` with
+`--apply` to select older distinct verified snapshots or immediate child
+directories of `~/.config-backups` by number. Nothing unique is selected
+without an explicit choice. The most recent valid installation snapshot
+and the most recent valid pre-rollback snapshot (if present) are always kept.
+Invalid/unversioned installer snapshots, symlinked backup paths, unknown
+filesystem objects, logs and other local files are never automatically deleted.
+Review historical or machine-specific contents before selecting a distinct
+backup. Git is not a backup of hardware overrides, local credentials, avatars,
+personal settings or files that were never committed.
+
+### Release checklist
+
+- Run all regression suites using the target Debian packages.
+- Reboot, verify lock/unlock, suspend/resume, displays, audio, menus, tray,
+  calendar/notifications and services.
+- Test full install, repeat install, update and rollback on a fresh Debian Forky VM.
+- Review licensing/permissions for redistributed assets, especially fonts and
+  wallpaper images; preserve their notices and do not assume public redistribution
+  is permitted merely because an asset exists in Git.
+- Review the diff, commit, push and tag only after verification.
+
+Actual desktop screenshots can be added after this last verification; this
+document deliberately does not include simulated screenshots.
