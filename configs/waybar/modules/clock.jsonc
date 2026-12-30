@@ -10,7 +10,8 @@
         // Alternative: weekday and date
         // "format": "{:%a %d %b %H:%M}",
 
-        "tooltip": true,
-        "tooltip-format": "<tt>{calendar}</tt>"
+        "tooltip": false,
+        "on-click": "swaync-client -t -sw",
+        "on-click-right": "swaync-client -d -sw"
     }
 }

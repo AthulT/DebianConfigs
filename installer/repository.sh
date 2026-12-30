@@ -51,7 +51,7 @@ repository_validate_content()
     log "Required repository content is present."
 }
 
-repository_update()
+repository_update_validate()
 {
     local branch
     local changes
@@ -68,6 +68,11 @@ repository_update()
         die "Repository contains local changes. Update refused."
     fi
 
+}
+
+repository_update()
+{
+    repository_update_validate
     run git -C "$REPO_DIR" pull \
         --ff-only origin "$REPO_BRANCH"
 

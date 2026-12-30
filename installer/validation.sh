@@ -3,7 +3,7 @@
 validation_commands()
 {
     local command
-    for command in python3 luac5.4 jq fc-scan fc-cache fc-list file cmp install systemctl; do
+    for command in python3 stow luac5.4 jq fc-scan fc-cache fc-list file cmp install systemctl; do
         if ! command -v "$command" >/dev/null 2>&1; then
             warn "Missing validation/deployment command: $command"
             return 1
@@ -23,7 +23,7 @@ validation_config_tree()
 
     while IFS= read -r -d '' path; do
         luac5.4 -p "$path" || die "Invalid Lua: $path"
-    done < <(find "$root/hypr" -type f -name '*.lua' -print0)
+    done < <(find -H "$root/hypr" -type f -name '*.lua' -print0)
 
     while IFS= read -r -d '' path; do
         bash -n "$path" || die "Invalid shell script: $path"
@@ -39,21 +39,35 @@ validation_config_tree()
     while IFS= read -r -d '' path; do
         python3 "$MODULE_DIR/validate-jsonc.py" "$path" ||
             die "Invalid Waybar JSONC: $path"
-    done < <(find "$root/waybar" -type f -name '*.jsonc' -print0)
+    done < <(find -H "$root/waybar" -type f -name '*.jsonc' -print0)
 
     log "Static configuration validation passed: $root"
 }
 
+# Git tracks the executable bit, not exact read/write permissions. Respect
+# restrictive umasks without accepting executable or group/world-writable units.
+validation_dropin_permissions()
+{
+    local path="$1" mode
+    [[ -f "$path" && -r "$path" ]] || die "Unreadable systemd drop-in: $path"
+    mode=$(stat -Lc '%a' "$path") || die "Cannot inspect systemd drop-in: $path"
+    [[ "$mode" =~ ^[46][04][04]$ ]] ||
+        die "Unsafe systemd drop-in permissions ($mode): $path"
+}
+
 validation_sources()
 {
+    local relative
     validation_config_tree "$REPO_DIR/configs"
+    for relative in "${STOW_DROPINS[@]}"; do
+        validation_dropin_permissions "$REPO_DIR/configs/$relative"
+    done
     # Check all managed source trees and destination safety before taking a backup.
     # These validation routines normally enforce a backup on real deployments.
     (
         DRY_RUN=1
         deploy_validate
         assets_validate
-        systemd_config_validate
     ) || die "Configuration or asset pre-validation failed."
 }
 
@@ -63,10 +77,9 @@ validation_installed()
 
     validation_config_tree "$CONFIG_HOME"
 
-    for name in "${MANAGED_CONFIGS[@]}"; do
-        deploy_compare "$REPO_DIR/configs/$name" "$CONFIG_HOME/$name" "$name" ||
-            die "Installed configuration differs: $name"
-    done
+    stow_collect_layout
+    stow_layout_check
+    stow_verify_target "$CONFIG_HOME"
 
     assets_paths
     assets_collect_fonts
@@ -81,11 +94,10 @@ validation_installed()
        -r "$CONFIG_HOME/hypr-local/hardware.conf" ]] ||
         die "Local hardware configuration missing or unreadable."
 
-    for relative in "${SYSTEMD_DROPINS[@]}"; do
-        cmp -s -- "$REPO_DIR/configs/systemd/user/$relative" "$CONFIG_HOME/systemd/user/$relative" ||
+    for relative in "${STOW_DROPINS[@]}"; do
+        cmp -s -- "$REPO_DIR/configs/$relative" "$CONFIG_HOME/$relative" ||
             die "Installed systemd drop-in differs: $relative"
-        [[ "$(stat -c '%a' "$CONFIG_HOME/systemd/user/$relative")" == 644 ]] ||
-            die "Incorrect systemd drop-in permissions: $relative"
+        validation_dropin_permissions "$CONFIG_HOME/$relative"
     done
     log "All installed configuration, font, wallpaper and systemd file checks passed."
 }

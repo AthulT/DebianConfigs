@@ -266,3 +266,31 @@ progressbar progress {
     border-radius: 999px;
 }
 
+
+/* ==================================================
+   NATIVE CALENDAR
+   ================================================== */
+
+.widget-calendar {
+    margin: 4px 6px 6px;
+    padding: 4px 0 0;
+}
+
+.widget-calendar .calendar-container .day-label {
+    color: @mauve;
+}
+
+.widget-calendar .calendar-container .date-label {
+    color: @subtext1;
+}
+
+.widget-calendar calendar label.today {
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+.widget-calendar calendar label.day-number:selected {
+    background: @mauve;
+    color: @crust;
+    border-radius: 6px;
+}

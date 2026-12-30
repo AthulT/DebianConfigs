@@ -9,16 +9,18 @@
 
     "layer": "overlay",
     "control-center-layer": "top",
+    "control-center-positionX": "center",
+    "control-center-exclusive-zone": true,
     "layer-shell": true,
     "layer-shell-cover-screen": true,
 
-    "control-center-margin-top": 52,
+    "control-center-margin-top": 8,
     "control-center-margin-bottom": 12,
     "control-center-margin-right": 12,
     "control-center-margin-left": 12,
 
     "control-center-width": 380,
-    "control-center-height": 600,
+    "control-center-height": 650,
     "notification-window-width": 380,
 
     "fit-to-screen": false,
@@ -45,6 +47,7 @@
     "script-fail-notify": true,
 
     "widgets": [
+        "calendar",
         "inhibitors",
         "title",
         "dnd",
@@ -52,6 +55,15 @@
     ],
 
     "widget-config": {
+        "calendar": {
+            "show-day-label": true,
+            "show-date-label": true,
+            "show-heading": true,
+            "show-day-names": true,
+            "show-week-numbers": false,
+            "day-format": "%A",
+            "date-format": "%d %B %Y"
+        },
         "notifications": {
             "vexpand": true
         },

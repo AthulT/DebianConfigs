@@ -18,7 +18,9 @@ There is no `--adopt` and no copying of live changes into Git.
 
 ## First migration
 
-Run as the normal user. The desktop should already match the repository:
+Run as the normal user. For a first installation or routine reconciliation, use `./install.sh --configs-only`.
+The optional dedicated migration below is for an existing copied desktop
+that already matches the repository:
 
 ```bash
 bash installer/tests/test-stow-migration.sh
@@ -53,25 +55,34 @@ hyprctl reload
 
 There is no copy-back step. The six whole-directory links expose existing files
 and new files immediately. Kitty top-level additions/removals need a corresponding
-update to the projection (the final installer integration will automate this).
+update to the projection; run `./install.sh --configs-only` to reconcile them.
 Don't edit the live file-level links with editors or atomic save commands that
 replace symlinks; edit the canonical repository paths instead.
 
-Commit the generated relative symlinks in `stow/desktop/` along with the
-installer changes at the project's final commit. Do not use `git add` on
-unrelated local state or temporary staging paths.
+The projection is generated, not a second source of truth. Commit
+`stow/.gitignore` rather than the generated `stow/desktop/` directory.
+If the generated package was previously added to Git, remove only its
+index entries with `git rm -r --cached -- stow/desktop` (which leaves the
+working files and live links intact). Do not stage local state or backups.
 
-## Interim installer limitations
+## Installer integration
 
-The current v0.2.0 copy-based installer deliberately refuses symlink destinations.
-Do not run a real configuration installation or update until the Stow-aware
-installer integration is complete. A manual `--rollback` can restore the most
-recent verified installation snapshot back to copied configurations (which is
-the pre-migration snapshot immediately after a successful migration). Do not
-remove the projection while links are active. If automatic recovery fails,
-retain the printed exact backup and staging paths and inspect them before
-retrying.
+Version 0.3.0 uses Stow in full, config-only and update installations.
+A dry-run previews the allowlist without writing, an installation creates
+a verified snapshot before replacing copied configs, and repeated
+deployment verifies existing links without recopying them. Only obsolete
+Kitty links owned by this exact package are pruned. Unrelated Kitty files
+and systemd drop-ins remain untouched.
+
+Rollback restores the snapshot's copied files or symlink topology, not
+Git-tracked contents behind links. An older link may become dangling if its
+canonical file was removed; see INTEGRATION.md for the recovery boundary.
+The initial pre-migration snapshot remains available. Do not remove
+the projection while live links are active.
 
 The migration does not undo package or service enablement changes and does not
 guarantee atomic recovery across a power loss, hard termination or concurrent
 external filesystem changes.
+
+The old standalone `systemd-config.sh` module is retained for compatibility
+with earlier snapshots/tests; the main installer no longer loads or uses it.

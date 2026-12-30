@@ -15,6 +15,7 @@ coreutils
 diffutils
 file
 python3
+python3-gi
 findutils
 grep
 sed

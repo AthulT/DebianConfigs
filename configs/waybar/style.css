@@ -54,19 +54,19 @@ window#waybar {
     /* border-radius: 0; */
 
     margin: 0;
-    padding: 3px 8px;
-}
-
-.modules-left {
     padding: 3px 5px;
 }
 
+.modules-left {
+    padding: 3px 3px;
+}
+
 .modules-center {
-    padding: 3px 14px;
+    padding: 3px 5px;
 }
 
 .modules-right {
-    padding: 3px 8px;
+    padding: 3px 5px;
 }
 
 
@@ -89,7 +89,7 @@ window#waybar {
     text-shadow: none;
 
     margin: 0;
-    padding: 0 8px;
+    padding: 0 5px;
     min-width: 0;
 
     transition: background-color 150ms ease,
@@ -143,11 +143,12 @@ window#waybar {
 #battery,
 #tray,
 #custom-notification {
-    padding: 0 7px;
+    padding: 0 4px;
     margin: 0;
     border-radius: 999px;
 }
 
+#clock:hover,
 #network:hover,
 #pulseaudio:hover,
 #custom-temperature:hover,
@@ -164,7 +165,7 @@ window#waybar {
 #clock {
     color: @text;
     font-weight: 600;
-    padding: 0 2px;
+    padding: 0 5px;
 }
 
 
@@ -244,7 +245,7 @@ window#waybar {
 
 #tray {
     color: @text;
-    padding: 0 5px;
+    padding: 0 3px;
 }
 
 #tray > .passive {
@@ -259,20 +260,23 @@ window#waybar {
 
 /* ==================================================
  * SWAYNC NOTIFICATIONS
- * Prepared for the notification integration step
+ * Centre-pill bell: hidden, seen or unread
  * ================================================== */
 
 #custom-notification {
     color: @lavender;
 }
 
-#custom-notification.notification {
+#custom-notification.unread {
     color: @mauve;
 }
 
-#custom-notification.dnd-notification,
-#custom-notification.dnd-none {
-    color: @overlay0;
+#custom-notification.quiet {
+    color: @overlay1;
+}
+
+#custom-notification.unread.quiet {
+    color: @mauve;
 }
 
 
@@ -328,8 +332,8 @@ menuitem:hover {
     color: @crust;
 
     border-radius: 999px;
-    padding: 0 10px;
-    margin: 0 4px;
+    padding: 0 7px;
+    margin: 0 2px;
 
     font-weight: 700;
 
@@ -351,7 +355,7 @@ menuitem:hover {
 
 #bluetooth {
     color: @blue;
-    padding: 0 7px;
+    padding: 0 4px;
 }
 
 #bluetooth.on {

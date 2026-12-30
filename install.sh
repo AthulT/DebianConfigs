@@ -8,7 +8,7 @@ set -Eeuo pipefail
 # Tested desktop: Hyprland 0.57.2
 # ============================================================
 
-INSTALLER_VERSION="0.2.0"
+INSTALLER_VERSION="0.3.0"
 
 REPO_URL="https://github.com/AthulT/DebianConfigs.git"
 REPO_BRANCH="main"
@@ -103,7 +103,7 @@ Usage:
 Installation modes:
   Default           Complete installation
   --packages-only   Install required Debian packages
-  --configs-only    Deploy configurations and assets
+  --configs-only    Stow configurations and install assets
   --update          Update an existing installation
   --rollback        Restore latest verified installation snapshot
 
@@ -125,6 +125,8 @@ Repository:
 Managed configurations:
   hypr, waybar, kitty, rofi, swaync, swayosd, themes
 
+Desktop files are linked to configs/ using GNU Stow.
+Rollback restores managed filesystem objects, not Git history.
 Legacy i3 and Sway configurations are not managed.
 
 All repository fonts are preserved.
@@ -240,9 +242,9 @@ show_plan()
             printf '  - Package installation\n'
             printf '  - Configuration backup\n'
             printf '  - Hardware detection\n'
-            printf '  - Configuration deployment\n'
+            printf '  - GNU Stow configuration deployment\n'
             printf '  - Font and wallpaper installation\n'
-            printf '  - Systemd drop-in deployment and reload\n'
+            printf '  - Systemd user manager reload\n'
             printf '  - Service configuration\n'
             printf '  - Installation validation\n'
             ;;
@@ -255,9 +257,9 @@ show_plan()
             printf '  - Preflight checks\n'
             printf '  - Configuration backup\n'
             printf '  - Hardware detection\n'
-            printf '  - Configuration deployment\n'
+            printf '  - GNU Stow configuration deployment\n'
             printf '  - Font and wallpaper installation\n'
-            printf '  - Systemd drop-in deployment and reload\n'
+            printf '  - Systemd user manager reload\n'
             printf '  - Installation validation\n'
             ;;
         update)
@@ -413,7 +415,7 @@ load_modules()
     local name
     # Keep module loading restricted to the known installer files.
     bootstrap_path "$MODULE_DIR"
-    for name in path-safety preflight repository packages backup rollback hardware deploy assets systemd-config services validation; do
+    for name in path-safety preflight repository packages backup rollback hardware stow-layout deploy assets services validation; do
         [[ -f "$MODULE_DIR/$name.sh" && ! -L "$MODULE_DIR/$name.sh" ]] ||
             die "Installer module missing or invalid: $name.sh"
         source "$MODULE_DIR/$name.sh"
@@ -433,17 +435,18 @@ RECOVERY_ARMED=0
 
 on_exit()
 {
-    local status="$1" recovery_status
+    local status="$1" recovery_status=0
     trap - EXIT ERR
     trap '' INT TERM HUP
 
     if (( status != 0 && RECOVERY_ARMED )); then
-        warn "Installation failed. Restoring exact pre-install snapshot: $RECOVERY_SNAPSHOT"
+        warn "Installation failed. Restoring pre-install filesystem snapshot: $RECOVERY_SNAPSHOT"
         # Run separately so die/errexit cannot recursively invoke this handler.
         set +e
         (
             trap - EXIT ERR INT TERM HUP
             set -Eeuo pipefail
+            deploy_restore_layout
             rollback_apply "$RECOVERY_SNAPSHOT"
             refresh_after_restore
         )
@@ -453,6 +456,13 @@ on_exit()
         else
             warn "Automatic recovery failed. Snapshot retained: $RECOVERY_SNAPSHOT"
             warn "Do not repeat installation until you inspect the log and recover this snapshot."
+        fi
+    fi
+    if declare -F deploy_finish >/dev/null; then
+        if (( recovery_status == 0 )); then
+            deploy_finish || warn "Could not remove temporary deployment staging."
+        else
+            warn "Retained deployment staging: $DEPLOY_STAGE $DEPLOY_LAYOUT_OLD"
         fi
     fi
     if (( status != 0 )) && [[ -n "${LOG_FILE:-}" ]]; then
@@ -472,18 +482,21 @@ install_configuration()
     fi
 
     validation_sources
-    backup_create installation
-    if (( ! DRY_RUN )); then
-        rollback_validate "$CURRENT_BACKUP"
-        RECOVERY_SNAPSHOT="$CURRENT_BACKUP"
-        RECOVERY_ARMED=1
+    if (( ! RECOVERY_ARMED )); then
+        backup_create installation
+        if (( ! DRY_RUN )); then
+            rollback_validate "$CURRENT_BACKUP"
+            RECOVERY_SNAPSHOT="$CURRENT_BACKUP"
+            RECOVERY_ARMED=1
+        fi
+    else
+        CURRENT_BACKUP="$RECOVERY_SNAPSHOT"
     fi
 
     hardware_detect
     hardware_write_config
     deploy_configs
     assets_install
-    systemd_config_deploy
     refresh_user_systemd
 
     if [[ "$MODE" == full || "$MODE" == update ]]; then
@@ -543,10 +556,25 @@ main()
     if [[ "$MODE" == rollback ]]; then
         require_command python3
         rollback
+        warn "Stow snapshots restore links, not the contents of Git-tracked files. Git history is unchanged."
         refresh_after_restore
         return 0
     fi
 
+    # Repository changes are live for Stowed files. Capture the old filesystem
+    # topology before pulling; never automatically reset Git history.
+    if [[ "$MODE" == update ]]; then
+        repository_update_validate
+        if (( ! DRY_RUN )); then
+            require_command python3
+            backup_create installation
+            rollback_validate "$CURRENT_BACKUP"
+            RECOVERY_SNAPSHOT="$CURRENT_BACKUP"
+            RECOVERY_ARMED=1
+            log "Pre-update Git revision: $(git -C "$REPO_DIR" rev-parse HEAD)"
+            warn "Updates are live through Stow links; recovery does not reset Git."
+        fi
+    fi
     repository_prepare
     # Pull may have updated implementation files. Re-load them before deployment.
     if [[ "$MODE" == update ]] && (( ! DRY_RUN )); then

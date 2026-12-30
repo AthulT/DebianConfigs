@@ -1,21 +1,12 @@
 {
     "custom/notification": {
         "tooltip": true,
-        "format": "{icon}",
+        "format": "{}",
         "return-type": "json",
-
-        "format-icons": {
-            "notification": "󱅫",
-            "none": "󰂚",
-            "dnd-notification": "󰂛",
-            "dnd-none": "󰂛",
-            "inhibited-notification": "󰂛",
-            "inhibited-none": "󰂛",
-            "dnd-inhibited-notification": "󰂛",
-            "dnd-inhibited-none": "󰂛"
-        },
-
-        "exec": "swaync-client -swb",
+        "hide-empty-text": true,
+        "exec": "~/.config/waybar/scripts/centre-panel.py watch",
+        "restart-interval": 3,
+        "exec-on-event": false,
         "on-click": "swaync-client -t -sw",
         "on-click-right": "swaync-client -d -sw",
         "escape": true

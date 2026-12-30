@@ -24,6 +24,8 @@ suites=(
     test-backup-safety
     test-backup-integrity
     test-deploy
+    test-stow-migration
+    test-centre-panel
     test-assets
     test-systemd-config
     test-services

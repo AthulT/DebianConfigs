@@ -57,7 +57,8 @@
     ],
 
     "modules-center": [
-        "clock"
+        "clock",
+        "custom/notification"
     ],
 
     // ========================================================
@@ -66,19 +67,19 @@
     // Default: show all dedicated status modules.
     //
     // Alternative: minimal status bar
-    // "modules-right": ["battery", "custom/notification"],
+    // "modules-right": ["battery"],
     //
     // Alternative: hide Bluetooth
-    // "modules-right": ["network", "pulseaudio", "custom/temperature", "battery", "tray", "custom/notification"],
+    // "modules-right": ["network", "pulseaudio", "custom/temperature", "battery", "tray"],
     //
     // Alternative: hide Wi-Fi
-    // "modules-right": ["bluetooth", "pulseaudio", "custom/temperature", "battery", "tray", "custom/notification"],
+    // "modules-right": ["bluetooth", "pulseaudio", "custom/temperature", "battery", "tray"],
     //
     // Alternative: hide CPU temperature
-    // "modules-right": ["network", "bluetooth", "pulseaudio", "battery", "tray", "custom/notification"],
+    // "modules-right": ["network", "bluetooth", "pulseaudio", "battery", "tray"],
     //
     // Alternative: hide system tray
-    // "modules-right": ["network", "bluetooth", "pulseaudio", "custom/temperature", "battery", "custom/notification"],
+    // "modules-right": ["network", "bluetooth", "pulseaudio", "custom/temperature", "battery"],
     //
     // Individual modules can also be commented out below.
     // Enable only one modules-right array at a time.
@@ -89,7 +90,6 @@
         "pulseaudio",
         "custom/temperature",
         "battery",
-        "tray",
-        "custom/notification"
+        "tray"
     ]
 }

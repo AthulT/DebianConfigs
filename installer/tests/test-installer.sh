@@ -21,6 +21,8 @@ STATE="$LIVE/.local/state/debianconfigs"
 mkdir -p "$MOCK" "$LIVE" "$FIXTURE" "$TEST_ROOT/hardware" "$TEST_ROOT/accounts"
 
 cp -a "$ROOT/install.sh" "$ROOT/installer" "$FIXTURE/"
+mkdir -p "$FIXTURE/stow"
+cp "$ROOT/stow/.gitignore" "$FIXTURE/stow/"
 for name in hypr waybar kitty rofi swaync swayosd themes; do
     mkdir -p "$FIXTURE/configs/$name"
     printf 'fixture %s\n' "$name" > "$FIXTURE/configs/$name/config"
@@ -42,6 +44,9 @@ for unit in swaync hyprpolkitagent; do
     printf '[Unit]\nConditionEnvironment=XDG_CURRENT_DESKTOP=Hyprland\nConditionEnvironment=HYPRLAND_INSTANCE_SIGNATURE\n' \
         > "$FIXTURE/configs/systemd/user/$unit.service.d/90-hyprland-session.conf"
 done
+# Both private and conventional Git checkout permissions must be accepted.
+chmod 600 "$FIXTURE/configs/systemd/user/swaync.service.d/90-hyprland-session.conf"
+chmod 644 "$FIXTURE/configs/systemd/user/hyprpolkitagent.service.d/90-hyprland-session.conf"
 # Use a host-installed font as the artificial fixture. The separate asset suite
 # still verifies the actual 41 repository fonts on the target machine.
 font=$(fc-match -f '%{file}' sans-serif)
@@ -195,16 +200,28 @@ printf 'keep sway\n' > "$CONFIG/sway/config"
 before=$(find "$STATE/backups" -mindepth 1 -maxdepth 1 | wc -l)
 check_log --configs-only --dry-run
 after=$(find "$STATE/backups" -mindepth 1 -maxdepth 1 | wc -l)
-[[ "$before" == "$after" && ! -e "$CONFIG/hypr" ]]
+[[ "$before" == "$after" && ! -e "$CONFIG/hypr" && ! -e "$REPO/stow/desktop" ]]
 pass "Existing-repository dry-run performs real validation without deployment"
 
+dropin="$REPO/configs/systemd/user/swaync.service.d/90-hyprland-session.conf"
+chmod 666 "$dropin"
+expect_failure --configs-only --dry-run
+grep -q 'Unsafe systemd drop-in permissions (666)' "$TEST_ROOT/run.log"
+chmod 600 "$dropin"
+pass "Unsafe writable drop-ins rejected before deployment"
+
 check_log --yes
+[[ -L "$CONFIG/hypr" && -L "$CONFIG/kitty/kitty.conf" ]]
+[[ "$(realpath "$CONFIG/hypr")" == "$REPO/configs/hypr" ]]
 cmp "$REPO/configs/kitty/kitty.conf" "$CONFIG/kitty/kitty.conf"
+[[ -z "$("$REAL_GIT" -C "$REPO" status --porcelain)" ]]
 cmp "$REPO/configs/kitty/Wallpapers/debian_dune.png" "$LIVE/Pictures/Wallpapers/debian_dune.png"
 [[ -f "$DATA/fonts/DebianConfigs/fixture.ttf" && -f "$CONFIG/hypr-local/hardware.conf" ]]
 grep -q 'All installed configuration, font, wallpaper and systemd file checks passed' "$TEST_ROOT/run.log"
 grep -q daemon-reload "$MOCK_LOG"
-pass "Full pipeline installs files, assets, hardware, drop-ins and validates output"
+[[ "$(stat -Lc '%a' "$CONFIG/systemd/user/swaync.service.d/90-hyprland-session.conf")" == 600 ]]
+[[ "$(stat -Lc '%a' "$CONFIG/systemd/user/hyprpolkitagent.service.d/90-hyprland-session.conf")" == 644 ]]
+pass "Full pipeline installs files, assets, hardware, drop-ins and preserves permissions"
 
 before=$(stat -c '%i %Y' "$CONFIG/kitty/kitty.conf" "$DATA/fonts/DebianConfigs" "$LIVE/Pictures/Wallpapers/debian_dune.png")
 check_log --configs-only --yes
@@ -212,6 +229,21 @@ after=$(stat -c '%i %Y' "$CONFIG/kitty/kitty.conf" "$DATA/fonts/DebianConfigs" "
 [[ "$before" == "$after" ]]
 pass "Repeated configuration deployment is idempotent"
 
+# Inject an error after a repository layout change; the projection and
+# original live links must be restored without deleting the canonical addition.
+cp -a "$REPO/stow/desktop" "$TEST_ROOT/previous-projection"
+printf 'new theme\n' > "$REPO/configs/kitty/new-theme.conf"
+FAIL_RELOAD=1 expect_failure --configs-only --yes
+grep -q 'Managed files restored successfully' "$TEST_ROOT/run.log"
+diff -qr --no-dereference "$TEST_ROOT/previous-projection" "$REPO/stow/desktop"
+[[ ! -L "$CONFIG/kitty/new-theme.conf" ]]
+grep -qx 'new theme' "$REPO/configs/kitty/new-theme.conf"
+rm "$REPO/configs/kitty/new-theme.conf"
+pass "Failed projection reconciliation restores old links and layout, never Git contents"
+
+# A user's copied configuration must remain recoverable after migration.
+unlink "$CONFIG/hypr"
+cp -a "$REPO/configs/hypr" "$CONFIG/hypr"
 printf 'user custom config\n' > "$CONFIG/hypr/config"
 cp -a "$CONFIG" "$TEST_ROOT/previous-config"
 FAIL_RELOAD=1 expect_failure --configs-only --yes
@@ -237,7 +269,9 @@ grep -q 'local changes. Update refused' "$TEST_ROOT/run.log"
 "$REAL_GIT" -C "$REPO" restore configs/hypr/config
 check_log --update --yes
 grep -qx pull "$MOCK_LOG"
-pass "Dirty update rejected; clean update runs complete reconciliation"
+[[ -L "$CONFIG/hypr" ]]
+grep -q 'Pre-update Git revision:' "$TEST_ROOT/run.log"
+pass "Dirty update rejected; clean update snapshots before pull and reconciles links"
 
 (
     exec 8>>"$STATE/install.lock"

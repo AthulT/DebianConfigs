@@ -1,11 +1,11 @@
-# Installer integration — 0.2.0
+# Installer integration — 0.3.0
 
-This release completes the copy-based installer. GNU Stow migration is a later,
-separate change. The seven managed desktop directories are unchanged, with two
-individual systemd user drop-ins and the existing local hardware and asset paths.
-Kitty's repository settings and the correct `debian_dune.png` are retained.
-All repository TTF/OTF files are installed. The original 41-font regression
-remains in place. Legacy i3 and Sway are outside the managed scope.
+This release uses GNU Stow for all seven desktop configurations and the two
+individual systemd user drop-ins. The canonical files remain in `configs/`;
+the generated relative-link package is `stow/desktop/`. Hardware settings,
+personal settings, all repository fonts and the two wallpapers remain local
+assets. Kitty retains its existing theme and `debian_dune.png`.
+Legacy i3 and Sway are outside the managed scope.
 
 ## Verification on the target Debian Forky/Sid machine
 
@@ -18,7 +18,7 @@ bash installer/tests/run-all.sh
 git diff --check
 ```
 
-All nine suites are sandboxed or mock privileged operations. The assets suite
+All eleven suites are sandboxed or mock privileged operations. The assets suite
 uses the real repository's fonts and wallpapers. The full pipeline suite uses
 a small artificial fixture and intercepts APT, systemctl and remote Git calls.
 It exercises the deployed shell functions, not a second installer implementation.
@@ -35,7 +35,7 @@ It exercises the deployed shell functions, not a second installer implementation
 
 Choose the appropriate mode, not all commands in succession. Run as the normal
 user. Full installation installs missing manifest packages, snapshots managed
-files, detects hardware, deploys and validates configurations/assets/drop-ins,
+files, detects hardware, stows and validates configurations/drop-ins, installs assets,
 and sets up services. Config-only mode skips package and service enablement but
 reloads user systemd unit definitions when a manager is available. The installer
 does not force a restart of the graphical session; log out and back in after a
@@ -82,8 +82,21 @@ image. Do not remove the state backups until satisfied with the installation.
 
 `--update` uses fast-forward-only Git pull and refuses a dirty repository.
 Dry-run with a clean existing repository inspects the checked-out version; it
-does not fetch or predict incoming remote changes. Symlinked managed config
-directories are deliberately rejected until the subsequent GNU Stow migration.
+does not fetch or predict incoming remote changes. Updates snapshot the
+managed filesystem before pulling and log the old Git revision. A real update
+requires a clean checkout. Existing owned Stow links are retained, and new or
+removed top-level Kitty entries are reconciled. Foreign symlinks and unsafe
+parent paths are refused. The generated projection is ignored by Git.
+
+**Stow rollback boundary:** snapshots preserve the link itself, not the
+contents behind it. Rollback restores copied files, local assets and symlink
+topology; it does not revert canonical Git files or reconstruct removed
+repository entries. After a successful Git update, links from an older
+snapshot may be dangling if a canonical file was removed. Use the logged
+Git revision to recover repository contents deliberately, then run
+`./install.sh --configs-only` to reconcile links. Automatic deployment
+recovery restores the previous projection if it was replaced during that
+transaction; Git is still never reset automatically.
 
 ## Limitations of the integration verification
 
