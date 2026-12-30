@@ -8,8 +8,8 @@
         // Keep their background authentication agents running.
         "icons": {
             "blueman": false,
-            "nm-applet": false,
-            "nm_applet": false
+            "nm-applet": true,
+            "nm_applet": true
         }
 
         // Alternative: substring-based filtering
