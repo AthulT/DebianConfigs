@@ -8,7 +8,7 @@ set -Eeuo pipefail
 # Tested desktop: Hyprland 0.57.2
 # ============================================================
 
-INSTALLER_VERSION="0.1.0-dev"
+INSTALLER_VERSION="0.2.0"
 
 REPO_URL="https://github.com/AthulT/DebianConfigs.git"
 REPO_BRANCH="main"
@@ -105,11 +105,11 @@ Installation modes:
   --packages-only   Install required Debian packages
   --configs-only    Deploy configurations and assets
   --update          Update an existing installation
-  --rollback        Restore backed-up user configurations
+  --rollback        Restore latest verified installation snapshot
 
 General options:
   --dry-run         Preview operations without making changes
-  --yes             Skip supported confirmation prompts
+  --yes             Skip installation confirmation and APT prompts
   --help            Show this help message
   --version         Show installer version
 
@@ -191,7 +191,8 @@ parse_args()
 
 discover_repository()
 {
-    if [[ -d "$SCRIPT_DIR/configs/hypr" &&
+    if [[ -z "${DEBIANCONFIGS_REPO_DIR:-}" &&
+          -d "$SCRIPT_DIR/configs/hypr" &&
           -f "$SCRIPT_DIR/installer/packages.txt" ]]; then
 
         REPO_DIR="$SCRIPT_DIR"
@@ -204,35 +205,6 @@ discover_repository()
 # ============================================================
 # Installer state
 # ============================================================
-
-initialise_state()
-{
-    if (( DRY_RUN )); then
-        log "Dry-run: no state directories or logs created."
-        return 0
-    fi
-
-    path_validate_directory "$STATE_HOME"
-    path_validate_directory "$STATE_DIR"
-    path_validate_directory "$BACKUP_DIR"
-    path_validate_directory "$LOG_DIR"
-    path_validate_regular_file "$STATE_DIR/install.lock"
-
-    umask 077
-
-    mkdir -p "$STATE_DIR" "$BACKUP_DIR" "$LOG_DIR"
-
-    exec 9>>"$STATE_DIR/install.lock"
-
-    flock -n 9 ||
-        die "Another installer instance is running."
-
-    LOG_FILE="$(mktemp "$LOG_DIR/install-XXXXXXXX.log")"
-
-    exec > >(tee -a "$LOG_FILE") 2>&1
-
-    log "Installation log: $LOG_FILE"
-}
 
 # ============================================================
 # Installation plan
@@ -270,6 +242,7 @@ show_plan()
             printf '  - Hardware detection\n'
             printf '  - Configuration deployment\n'
             printf '  - Font and wallpaper installation\n'
+            printf '  - Systemd drop-in deployment and reload\n'
             printf '  - Service configuration\n'
             printf '  - Installation validation\n'
             ;;
@@ -284,6 +257,7 @@ show_plan()
             printf '  - Hardware detection\n'
             printf '  - Configuration deployment\n'
             printf '  - Font and wallpaper installation\n'
+            printf '  - Systemd drop-in deployment and reload\n'
             printf '  - Installation validation\n'
             ;;
         update)
@@ -306,31 +280,293 @@ show_plan()
 }
 
 # ============================================================
-# Main entry point
+# Standalone bootstrap (no installer modules required)
 # ============================================================
+
+bootstrap_os()
+{
+    local ID="" VERSION_CODENAME=""
+    [[ -r /etc/os-release ]] || die "Cannot identify operating system."
+    source /etc/os-release
+    [[ "$ID" == debian && ( "$VERSION_CODENAME" == forky || "$VERSION_CODENAME" == sid ) ]] ||
+        die "This installer targets Debian Forky/Sid."
+}
+
+# Minimal self-contained path checks before loading repository modules.
+bootstrap_path()
+{
+    local path="$1"
+    [[ "$path" == /* && "$path" != / &&
+       "$path" != *$'\t'* && "$path" != *$'\n'* && "$path" != *$'\r'* ]] ||
+        die "Unsafe bootstrap path: $path"
+    [[ "$(realpath -ms -- "$path")" == "$path" &&
+       "$(realpath -m -- "$path")" == "$path" ]] ||
+        die "Noncanonical or symlinked bootstrap path: $path"
+    # realpath alone cannot detect a dangling link with a loop reliably.
+    local current="" part
+    local -a parts
+    IFS=/ read -r -a parts <<< "${path#/}"
+    for part in "${parts[@]}"; do
+        current="$current/$part"
+        [[ ! -L "$current" ]] || die "Symlinked bootstrap path: $current"
+        if [[ "$current" != "$path" && -e "$current" && ! -d "$current" ]]; then
+            die "Invalid ancestor: $current"
+        fi
+    done
+}
+
+bootstrap_paths()
+{
+    local path name protected
+    local -a managed=()
+    for path in "$HOME" "$REPO_DIR" "$CONFIG_HOME" "$DATA_HOME" "$STATE_HOME" \
+                "$STATE_DIR" "$BACKUP_DIR" "$LOG_DIR"; do
+        bootstrap_path "$path"
+        [[ ! -e "$path" || -d "$path" ]] || die "Expected directory: $path"
+    done
+    [[ -d "$HOME" && -w "$HOME" ]] || die "Home directory is not writable."
+    bootstrap_path "$STATE_DIR/install.lock"
+    [[ ! -e "$STATE_DIR/install.lock" || -f "$STATE_DIR/install.lock" ]] ||
+        die "Invalid installer lock file."
+    for name in "${MANAGED_CONFIGS[@]}"; do
+        managed+=("$CONFIG_HOME/$name")
+    done
+    managed+=("$CONFIG_HOME/hypr-local/hardware.conf"
+              "$DATA_HOME/fonts/DebianConfigs" "$DATA_HOME/hyprlock/avatar"
+              "$HOME/Pictures/Wallpapers/dune.jpeg"
+              "$HOME/Pictures/Wallpapers/debian_dune.png"
+              "$CONFIG_HOME/systemd/user/swaync.service.d/90-hyprland-session.conf"
+              "$CONFIG_HOME/systemd/user/hyprpolkitagent.service.d/90-hyprland-session.conf")
+    case "$REPO_DIR/" in "$STATE_DIR/"*) die "Repository overlaps installer state.";; esac
+    case "$STATE_DIR/" in "$REPO_DIR/"*) die "Installer state overlaps repository.";; esac
+    for path in "${managed[@]}"; do
+        for protected in "$STATE_DIR" "$REPO_DIR"; do
+            case "$path/" in "$protected/"*) die "Unsafe repository/state overlap: $path";; esac
+            case "$protected/" in "$path/"*) die "Unsafe repository/state overlap: $path";; esac
+        done
+    done
+}
+
+bootstrap_require()
+{
+    local command
+    for command in realpath mkdir mktemp flock tee bash; do
+        command -v "$command" >/dev/null 2>&1 || die "Missing bootstrap command: $command"
+    done
+}
+
+bootstrap_state()
+{
+    # Before repository modules are available, use equivalent bootstrap checks.
+    # After loading them, normal managed-path validation runs as well.
+    if (( DRY_RUN )); then
+        log "Dry-run: no state directories or logs created."
+        return 0
+    fi
+    umask 077
+    mkdir -p -- "$STATE_DIR" "$BACKUP_DIR" "$LOG_DIR"
+    exec 9>>"$STATE_DIR/install.lock"
+    flock -n 9 || die "Another installer instance is running."
+    LOG_FILE="$(mktemp "$LOG_DIR/install-XXXXXXXX.log")"
+    exec > >(tee -a "$LOG_FILE" 9>&-) 2>&1
+    log "Installation log: $LOG_FILE"
+}
+
+confirm_operation()
+{
+    if (( DRY_RUN || ASSUME_YES )); then return 0; fi
+    local answer
+    [[ -t 0 ]] || die "Confirmation requires a terminal. Use --yes to run non-interactively."
+    read -r -p "Continue with this installation plan? [y/N] " answer
+    [[ "$answer" == y || "$answer" == Y || "$answer" == yes || "$answer" == YES ]] ||
+        die "Installation cancelled."
+}
+
+bootstrap_repository()
+{
+    if [[ -d "$REPO_DIR" ]]; then
+        return 0
+    fi
+    case "$MODE" in
+        update|rollback) die "This mode requires the local repository and installer modules." ;;
+    esac
+    if ! command -v git >/dev/null 2>&1; then
+        case "$MODE" in
+            full|packages)
+                command -v sudo >/dev/null 2>&1 ||
+                    die "Install sudo, git and ca-certificates using the Debian administrator account first."
+                local -a opts=(--no-remove --no-install-recommends)
+                if (( ASSUME_YES )); then opts+=(-y); fi
+                run sudo apt-get update
+                run sudo apt-get "${opts[@]}" install git ca-certificates
+                ;;
+            *) die "Install Git before running --configs-only." ;;
+        esac
+    fi
+    mkdir -p -- "$(dirname "$REPO_DIR")"
+    git clone --branch "$REPO_BRANCH" "$REPO_URL" "$REPO_DIR" ||
+        die "Repository clone failed."
+}
+
+load_modules()
+{
+    local name
+    # Keep module loading restricted to the known installer files.
+    bootstrap_path "$MODULE_DIR"
+    for name in path-safety preflight repository packages backup rollback hardware deploy assets systemd-config services validation; do
+        [[ -f "$MODULE_DIR/$name.sh" && ! -L "$MODULE_DIR/$name.sh" ]] ||
+            die "Installer module missing or invalid: $name.sh"
+        source "$MODULE_DIR/$name.sh"
+    done
+    for name in backup-integrity.py validate-jsonc.py; do
+        [[ -f "$MODULE_DIR/$name" && ! -L "$MODULE_DIR/$name" ]] ||
+            die "Installer helper missing or invalid: $name"
+    done
+}
+
+# ============================================================
+# Installation transaction and automatic recovery
+# ============================================================
+
+RECOVERY_SNAPSHOT=""
+RECOVERY_ARMED=0
+
+on_exit()
+{
+    local status="$1" recovery_status
+    trap - EXIT ERR
+    trap '' INT TERM HUP
+
+    if (( status != 0 && RECOVERY_ARMED )); then
+        warn "Installation failed. Restoring exact pre-install snapshot: $RECOVERY_SNAPSHOT"
+        # Run separately so die/errexit cannot recursively invoke this handler.
+        set +e
+        (
+            trap - EXIT ERR INT TERM HUP
+            set -Eeuo pipefail
+            rollback_apply "$RECOVERY_SNAPSHOT"
+            refresh_after_restore
+        )
+        recovery_status=$?
+        if (( recovery_status == 0 )); then
+            warn "Managed files restored successfully. Package, Git and service enablement changes are not reverted."
+        else
+            warn "Automatic recovery failed. Snapshot retained: $RECOVERY_SNAPSHOT"
+            warn "Do not repeat installation until you inspect the log and recover this snapshot."
+        fi
+    fi
+    if (( status != 0 )) && [[ -n "${LOG_FILE:-}" ]]; then
+        warn "See installation log: $LOG_FILE"
+    fi
+    exit "$status"
+}
+
+install_configuration()
+{
+    if ! validation_commands; then
+        if (( DRY_RUN )) && [[ "$MODE" != configs ]]; then
+            warn "Configuration checks deferred until required packages are installed."
+            return 0
+        fi
+        die "Install the required deployment and validation tools first."
+    fi
+
+    validation_sources
+    backup_create installation
+    if (( ! DRY_RUN )); then
+        rollback_validate "$CURRENT_BACKUP"
+        RECOVERY_SNAPSHOT="$CURRENT_BACKUP"
+        RECOVERY_ARMED=1
+    fi
+
+    hardware_detect
+    hardware_write_config
+    deploy_configs
+    assets_install
+    systemd_config_deploy
+    refresh_user_systemd
+
+    if [[ "$MODE" == full || "$MODE" == update ]]; then
+        services_configure
+    fi
+
+    if (( DRY_RUN )); then
+        log "Dry-run: post-installation comparison deferred."
+    else
+        validation_installed
+        RECOVERY_ARMED=0
+        log "Verified configuration backup: $RECOVERY_SNAPSHOT"
+        log "Log out and back in to apply desktop/session changes."
+    fi
+}
 
 main()
 {
     parse_args "$@"
-
-    if (( EUID == 0 )); then
-        die "Run as a normal user, not as root or with sudo."
-    fi
-
+    (( EUID != 0 )) || die "Run as a normal user, not as root or with sudo."
     discover_repository
     show_plan
+    bootstrap_require
+    bootstrap_os
+    bootstrap_paths
+    confirm_operation
 
-    # Development guard:
-    # Remove only after all installer modules are implemented
-    # and validated.
+    # Avoid optional Git index writes in dry-run.
+    if (( DRY_RUN )); then export GIT_OPTIONAL_LOCKS=0; fi
+    # Acquire the lock before cloning, updating or mutating managed files.
+    bootstrap_state
+    trap 'on_exit "$?"' EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    trap 'exit 129' HUP
 
-    if (( DRY_RUN )); then
-        log "Dry-run framework completed successfully."
-        warn "Installer modules are still under development."
+    # For a fresh standalone dry-run avoid cloning or creating any files.
+    if (( DRY_RUN )) && [[ ! -d "$REPO_DIR" && "$MODE" != update && "$MODE" != rollback ]]; then
+        log "Would clone $REPO_URL into $REPO_DIR."
+        log "Remaining checks deferred until the repository exists."
         return 0
     fi
 
-    die "Real installation is disabled during development."
+    bootstrap_repository
+    if [[ "$MODE" != rollback ]]; then
+        command -v git >/dev/null 2>&1 || die "Git is required."
+        [[ "$(git -C "$REPO_DIR" rev-parse --show-toplevel)" == "$REPO_DIR" ]] ||
+            die "Repository path is not a Git root."
+        case "$(git -C "$REPO_DIR" remote get-url origin)" in
+            https://github.com/AthulT/DebianConfigs.git|https://github.com/AthulT/DebianConfigs|git@github.com:AthulT/DebianConfigs.git|ssh://git@github.com/AthulT/DebianConfigs.git) ;;
+            *) die "Unexpected repository origin." ;;
+        esac
+    fi
+    load_modules
+    preflight
+
+    if [[ "$MODE" == rollback ]]; then
+        require_command python3
+        rollback
+        refresh_after_restore
+        return 0
+    fi
+
+    repository_prepare
+    # Pull may have updated implementation files. Re-load them before deployment.
+    if [[ "$MODE" == update ]] && (( ! DRY_RUN )); then
+        load_modules
+    fi
+
+    if [[ "$MODE" == full || "$MODE" == packages || "$MODE" == update ]]; then
+        packages_install
+    fi
+    if [[ "$MODE" != packages ]]; then
+        install_configuration
+    fi
+
+    if (( DRY_RUN )); then
+        log "Dry-run completed. No configuration or package modifications made."
+    else
+        log "Installation completed successfully."
+    fi
 }
 
-main "$@"
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    main "$@"
+fi

@@ -1,0 +1,95 @@
+# Installer integration — 0.2.0
+
+This release completes the copy-based installer. GNU Stow migration is a later,
+separate change. The seven managed desktop directories are unchanged, with two
+individual systemd user drop-ins and the existing local hardware and asset paths.
+Kitty's repository settings and the correct `debian_dune.png` are retained.
+All repository TTF/OTF files are installed. The original 41-font regression
+remains in place. Legacy i3 and Sway are outside the managed scope.
+
+## Verification on the target Debian Forky/Sid machine
+
+From the repository root:
+
+```bash
+bash installer/tests/run-all.sh
+./install.sh --configs-only --dry-run
+./install.sh --dry-run
+git diff --check
+```
+
+All nine suites are sandboxed or mock privileged operations. The assets suite
+uses the real repository's fonts and wallpapers. The full pipeline suite uses
+a small artificial fixture and intercepts APT, systemctl and remote Git calls.
+It exercises the deployed shell functions, not a second installer implementation.
+
+## Installation
+
+```bash
+./install.sh --help
+./install.sh --configs-only
+./install.sh
+./install.sh --update
+./install.sh --rollback
+```
+
+Choose the appropriate mode, not all commands in succession. Run as the normal
+user. Full installation installs missing manifest packages, snapshots managed
+files, detects hardware, deploys and validates configurations/assets/drop-ins,
+and sets up services. Config-only mode skips package and service enablement but
+reloads user systemd unit definitions when a manager is available. The installer
+does not force a restart of the graphical session; log out and back in after a
+successful deployment. Use `--yes` for explicitly confirmed noninteractive use.
+
+After this version is committed and pushed, a fresh machine can download just
+the raw `install.sh` from the repository and execute it. It clones the repository
+if absent. The standalone dry-run avoids downloading or modifying files, so it
+cannot inspect an absent repository. Real installation requires working sudo,
+network access and Debian Forky/Sid APT repositories. If Git is absent, full and
+packages-only modes install Git and CA certificates via APT. Do not pipe
+unreviewed scripts into a root shell.
+
+## Backups and recovery
+
+Snapshots are stored in `$XDG_STATE_HOME/debianconfigs/backups` (default
+`~/.local/state/debianconfigs/backups`). Logs and an advisory lock are in the
+same state tree. Version 1 snapshots contain the complete managed-path manifest,
+nanosecond UTC timestamps, SHA-256 inventory and inventory digest. Recursive
+inventory records regular file contents, sizes and permissions, directory
+permissions, and symlink targets without following the symlinks. Special
+filesystem objects are refused. This detects accidental corruption, not an
+attacker who can rewrite and re-seal the snapshot. Old unversioned snapshots are
+not automatically restored; they remain on disk for manual recovery.
+
+A rollback validates the entire snapshot and the exact managed path scope before
+changing anything. Replacement objects are staged beside their destinations;
+existing objects are moved aside rather than deleted first. Failure during the
+replacement phase attempts to undo all replacements. Explicit rollback creates
+a pre-rollback safety snapshot first; automatic recovery on failed installation
+uses the exact pre-installation snapshot. A failed operation retains its log
+and backup even when managed-file recovery succeeds.
+
+Package installation, Git pulls, service enablement/activation, and arbitrary
+changes outside the 14 managed paths are **not** rolled back. Font cache and user
+systemd definitions are refreshed after restoration if available. A successful
+rollback does not restart graphical applications. No filesystem transaction is
+guaranteed across power loss, SIGKILL, disk failure, changing mount points or
+concurrent edits by other processes. The installer lock only coordinates
+installer instances; avoid editing managed files during installation. In a
+failed recovery, retain all snapshots and any reported staging directories.
+The verified snapshot contains file contents and symlinks, not a full machine
+image. Do not remove the state backups until satisfied with the installation.
+
+`--update` uses fast-forward-only Git pull and refuses a dirty repository.
+Dry-run with a clean existing repository inspects the checked-out version; it
+does not fetch or predict incoming remote changes. Symlinked managed config
+directories are deliberately rejected until the subsequent GNU Stow migration.
+
+## Limitations of the integration verification
+
+Release-specific package availability, the real 41 fonts, exact repository
+configuration syntax, real systemd state and a fresh graphical boot still need
+verification on the supported Debian machine or VM. The orchestration tests
+mock OS/platform changes and may use a Lua invocation stub only when Lua is
+absent on the test host. The actual installer always requires real Lua syntax
+validation before deploying.

@@ -6,6 +6,13 @@
 
 MANAGED_PATHS=()
 CURRENT_BACKUP=""
+BACKUP_FORMAT_VERSION=1
+BACKUP_INTEGRITY_TOOL="$(dirname -- "${BASH_SOURCE[0]}")/backup-integrity.py"
+
+backup_integrity()
+{
+    python3 "$BACKUP_INTEGRITY_TOOL" "$@"
+}
 
 # Shared filesystem safety validation.
 source "$(dirname -- "${BASH_SOURCE[0]}")/path-safety.sh"
@@ -139,15 +146,16 @@ backup_create()
     chmod 700 "$BACKUP_DIR"
 
     snapshot=$(mktemp -d \
-        "$BACKUP_DIR/$(date -u +%Y%m%dT%H%M%SZ)-XXXXXXXX")
+        "$BACKUP_DIR/$(date -u +%Y%m%dT%H%M%S.%NZ)-XXXXXXXX")
 
     chmod 700 "$snapshot"
 
     mkdir -m 700 "$snapshot/items"
 
+    printf '%s\n' "$BACKUP_FORMAT_VERSION" > "$snapshot/format-version"
     printf '%s\n' "$kind" > "$snapshot/type"
 
-    printf '%s\n' "$(date -u +%FT%TZ)" \
+    printf '%s\n' "$(date -u +%FT%T.%NZ)" \
         > "$snapshot/created"
 
     : > "$snapshot/manifest.tsv"
@@ -160,6 +168,9 @@ backup_create()
         printf -v item '%04d' "$index"
 
         if [[ -e "$path" || -L "$path" ]]; then
+            backup_integrity check-tree "$path" ||
+                die "Unsupported object in backup: $path"
+
             cp -a -- "$path" "$snapshot/items/$item" ||
                 die "Backup failed: $path"
 
@@ -177,8 +188,16 @@ backup_create()
             >> "$snapshot/manifest.tsv"
     done
 
+    backup_integrity seal "$snapshot" ||
+        die "Backup integrity inventory failed: $snapshot"
+
     # A snapshot without this marker must never be restored.
     touch "$snapshot/COMPLETE"
+
+    if ! backup_integrity verify "$snapshot"; then
+        rm -f -- "$snapshot/COMPLETE"
+        die "Backup integrity verification failed: $snapshot"
+    fi
 
     CURRENT_BACKUP="$snapshot"
 

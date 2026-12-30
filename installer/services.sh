@@ -173,11 +173,8 @@ services_network_safe()
             '^[[:space:]]*iface[[:space:]]+[^[:space:]]+' \
             /etc/network/interfaces; then
 
-            if grep -E \
-                '^[[:space:]]*iface[[:space:]]+' \
-                /etc/network/interfaces |
-                grep -qvE \
-                '^[[:space:]]*iface[[:space:]]+lo[[:space:]]'; then
+            if awk '$1 == "iface" && $2 != "lo" {found=1} END {exit !found}' \
+                /etc/network/interfaces; then
 
                 warn "Legacy network interfaces are configured."
                 return 1
