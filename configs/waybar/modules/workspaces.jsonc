@@ -1,5 +1,5 @@
 {
-    "hyprland/workspaces#ws1-active": {
+    "hyprland/workspaces#ws1": {
         "format": "{icon}",
         "sort-by": "id",
         "all-outputs": false,
@@ -12,30 +12,14 @@
         "tooltips": {
             "1": " Terminal"
         },
-        "active-only": true,
+        "move-to-monitor": false,
         "format-icons": {
-            "1": " Terminal"
+            "active": " Terminal",
+            "visible": " Terminal",
+            "default": ""
         }
     },
-    "hyprland/workspaces#ws1-inactive": {
-        "format": "{icon}",
-        "sort-by": "id",
-        "all-outputs": false,
-        "show-special": false,
-        "on-click": "activate",
-        "ignore-workspaces": [
-            "^(?!1$).*$"
-        ],
-        "tooltip": true,
-        "tooltips": {
-            "1": " Terminal"
-        },
-        "hide-active": true,
-        "format-icons": {
-            "1": ""
-        }
-    },
-    "hyprland/workspaces#ws2-active": {
+    "hyprland/workspaces#ws2": {
         "format": "{icon}",
         "sort-by": "id",
         "all-outputs": false,
@@ -48,30 +32,14 @@
         "tooltips": {
             "2": " തീക്കുറുക്കൻ"
         },
-        "active-only": true,
+        "move-to-monitor": false,
         "format-icons": {
-            "2": " തീക്കുറുക്കൻ"
+            "active": " തീക്കുറുക്കൻ",
+            "visible": " തീക്കുറുക്കൻ",
+            "default": ""
         }
     },
-    "hyprland/workspaces#ws2-inactive": {
-        "format": "{icon}",
-        "sort-by": "id",
-        "all-outputs": false,
-        "show-special": false,
-        "on-click": "activate",
-        "ignore-workspaces": [
-            "^(?!2$).*$"
-        ],
-        "tooltip": true,
-        "tooltips": {
-            "2": " തീക്കുറുക്കൻ"
-        },
-        "hide-active": true,
-        "format-icons": {
-            "2": ""
-        }
-    },
-    "hyprland/workspaces#ws3-active": {
+    "hyprland/workspaces#ws3": {
         "format": "{icon}",
         "sort-by": "id",
         "all-outputs": false,
@@ -84,30 +52,14 @@
         "tooltips": {
             "3": " നമ്മളിടം"
         },
-        "active-only": true,
+        "move-to-monitor": false,
         "format-icons": {
-            "3": " നമ്മളിടം"
+            "active": " നമ്മളിടം",
+            "visible": " നമ്മളിടം",
+            "default": ""
         }
     },
-    "hyprland/workspaces#ws3-inactive": {
-        "format": "{icon}",
-        "sort-by": "id",
-        "all-outputs": false,
-        "show-special": false,
-        "on-click": "activate",
-        "ignore-workspaces": [
-            "^(?!3$).*$"
-        ],
-        "tooltip": true,
-        "tooltips": {
-            "3": " നമ്മളിടം"
-        },
-        "hide-active": true,
-        "format-icons": {
-            "3": ""
-        }
-    },
-    "hyprland/workspaces#ws4-active": {
+    "hyprland/workspaces#ws4": {
         "format": "{icon}",
         "sort-by": "id",
         "all-outputs": false,
@@ -120,30 +72,14 @@
         "tooltips": {
             "4": " സിനിമ പിടിത്തം"
         },
-        "active-only": true,
+        "move-to-monitor": false,
         "format-icons": {
-            "4": " സിനിമ പിടിത്തം"
+            "active": " സിനിമ പിടിത്തം",
+            "visible": " സിനിമ പിടിത്തം",
+            "default": ""
         }
     },
-    "hyprland/workspaces#ws4-inactive": {
-        "format": "{icon}",
-        "sort-by": "id",
-        "all-outputs": false,
-        "show-special": false,
-        "on-click": "activate",
-        "ignore-workspaces": [
-            "^(?!4$).*$"
-        ],
-        "tooltip": true,
-        "tooltips": {
-            "4": " സിനിമ പിടിത്തം"
-        },
-        "hide-active": true,
-        "format-icons": {
-            "4": ""
-        }
-    },
-    "hyprland/workspaces#ws5-active": {
+    "hyprland/workspaces#ws5": {
         "format": "{icon}",
         "sort-by": "id",
         "all-outputs": false,
@@ -156,30 +92,14 @@
         "tooltips": {
             "5": " ഇരുട്ടറ"
         },
-        "active-only": true,
+        "move-to-monitor": false,
         "format-icons": {
-            "5": " ഇരുട്ടറ"
+            "active": " ഇരുട്ടറ",
+            "visible": " ഇരുട്ടറ",
+            "default": ""
         }
     },
-    "hyprland/workspaces#ws5-inactive": {
-        "format": "{icon}",
-        "sort-by": "id",
-        "all-outputs": false,
-        "show-special": false,
-        "on-click": "activate",
-        "ignore-workspaces": [
-            "^(?!5$).*$"
-        ],
-        "tooltip": true,
-        "tooltips": {
-            "5": " ഇരുട്ടറ"
-        },
-        "hide-active": true,
-        "format-icons": {
-            "5": ""
-        }
-    },
-    "hyprland/workspaces#ws6-active": {
+    "hyprland/workspaces#ws6": {
         "format": "{icon}",
         "sort-by": "id",
         "all-outputs": false,
@@ -192,27 +112,11 @@
         "tooltips": {
             "6": " ഫയലുകൾ"
         },
-        "active-only": true,
+        "move-to-monitor": false,
         "format-icons": {
-            "6": " ഫയലുകൾ"
-        }
-    },
-    "hyprland/workspaces#ws6-inactive": {
-        "format": "{icon}",
-        "sort-by": "id",
-        "all-outputs": false,
-        "show-special": false,
-        "on-click": "activate",
-        "ignore-workspaces": [
-            "^(?!6$).*$"
-        ],
-        "tooltip": true,
-        "tooltips": {
-            "6": " ഫയലുകൾ"
-        },
-        "hide-active": true,
-        "format-icons": {
-            "6": ""
+            "active": " ഫയലുകൾ",
+            "visible": " ഫയലുകൾ",
+            "default": ""
         }
     },
     "hyprland/workspaces#ws7": {
@@ -228,11 +132,14 @@
         "tooltips": {
             "7": "7"
         },
+        "move-to-monitor": false,
         "format-icons": {
-            "7": "7"
+            "active": "7",
+            "visible": "7",
+            "default": "7"
         }
     },
-    "hyprland/workspaces#ws8-active": {
+    "hyprland/workspaces#ws8": {
         "format": "{icon}",
         "sort-by": "id",
         "all-outputs": false,
@@ -245,27 +152,11 @@
         "tooltips": {
             "8": " പണി"
         },
-        "active-only": true,
+        "move-to-monitor": false,
         "format-icons": {
-            "8": " പണി"
-        }
-    },
-    "hyprland/workspaces#ws8-inactive": {
-        "format": "{icon}",
-        "sort-by": "id",
-        "all-outputs": false,
-        "show-special": false,
-        "on-click": "activate",
-        "ignore-workspaces": [
-            "^(?!8$).*$"
-        ],
-        "tooltip": true,
-        "tooltips": {
-            "8": " പണി"
-        },
-        "hide-active": true,
-        "format-icons": {
-            "8": ""
+            "active": " പണി",
+            "visible": " പണി",
+            "default": ""
         }
     },
     "hyprland/workspaces#ws9": {
@@ -281,8 +172,11 @@
         "tooltips": {
             "9": "9"
         },
+        "move-to-monitor": false,
         "format-icons": {
-            "9": "9"
+            "active": "9",
+            "visible": "9",
+            "default": "9"
         }
     },
     "hyprland/workspaces#ws10": {
@@ -298,8 +192,11 @@
         "tooltips": {
             "10": "10"
         },
+        "move-to-monitor": false,
         "format-icons": {
-            "10": "10"
+            "active": "10",
+            "visible": "10",
+            "default": "10"
         }
     }
 }

@@ -109,13 +109,15 @@ window#waybar {
     box-shadow: none;
 }
 
-#workspaces button.active {
+#workspaces button.active,
+#workspaces button.visible {
     background: @surface0;
     color: @mauve;
     font-weight: 600;
 }
 
-#workspaces button.active:hover {
+#workspaces button.active:hover,
+#workspaces button.visible:hover {
     background: @surface1;
     color: @mauve;
 }
@@ -125,10 +127,20 @@ window#waybar {
     color: @crust;
 }
 
-#workspaces button.empty:not(.active) {
+/* Waybar exposes an empty selected workspace as a native button even
+ * with no persistent-workspaces. Collapse it visually on every output. */
+#workspaces button.empty,
+#workspaces button.empty:hover {
+    background: transparent;
+    opacity: 0;
     padding: 0;
     margin: 0;
     min-width: 0;
+    min-height: 0;
+}
+
+#workspaces button.empty label {
+    font-size: 0px;
 }
 
 

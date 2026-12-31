@@ -30,6 +30,7 @@ MODULES=(
     modules/misc.lua
     modules/input.lua
     modules/keybindings.lua
+    modules/workspace_policy.lua
     modules/workspaces.lua
     modules/windowrules.lua
     modules/applications.lua

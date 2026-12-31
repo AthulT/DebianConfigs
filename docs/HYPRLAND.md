@@ -153,6 +153,72 @@ Arrivals while the centre is open are marked seen. Clearing all notifications
 hides the bell again. The existing popup notifications remain on the right.
 See [notification implementation and its count-only limitations](../installer/WAYBAR-CENTRE.md).
 
+## Dynamic numbered workspaces and multiple displays
+
+The native Hyprland Lua workspace manager allocates IDs 1–10 across enabled,
+independent outputs. The internal laptop output is primary (using the local
+`INTERNAL_OUTPUT` override where available, otherwise eDP/LVDS/DSI detection).
+If absent or disabled, the leftmost external output is primary. Remaining
+outputs are sorted by logical x, then y, then connector name. Mirrored outputs
+do not get separate ranges; DPMS never changes workspace assignment.
+
+| Independent outputs | Allocation in display order |
+| --- | --- |
+| 1 | 1–10 |
+| 2 | 1–5 / 6–10 |
+| 3 | 1–4 / 5–7 / 8–10 |
+| 4 | 1–3 / 4–6 / 7–8 / 9–10 |
+| 5 | 1–2 / 3–4 / 5–6 / 7–8 / 9–10 |
+
+In general each output gets `10 // n` numbers and the first `10 % n`
+outputs get one extra. Beyond ten outputs, extra outputs are unrestricted;
+named, special and numbered workspaces outside 1–10 are never moved by this
+policy. The display projection menu and wdisplays continue to manage output
+resolution, scale and mirroring as before.
+
+- **Super+1–0:** focus the assigned monitor and workspace, including empty ones.
+- **Super+Shift+1–0:** move the focused window and follow it.
+- **Super+N/P** and **Super+scroll:** cycle occupied workspaces within the
+  focused monitor's assigned range; **Super+Shift+N** moves and follows.
+- Closing the last window returns to an occupied workspace on the same
+  monitor if one exists. Deliberately selecting an empty workspace is allowed.
+- Dock/undock, display reordering, mirror/extend, and reload reconcile the
+  bindings using a debounced native timer. Existing workspaces move as whole
+  units, preserving IDs, apps and groups. The focus present when reconciliation
+  begins is restored where possible; Hyprland may itself change focus when an
+  output physically disappears before the Lua callback runs.
+- The existing native three-finger workspace gesture, application rules, and
+  compositor focus-follows-mouse settings are unchanged. Numbered workspaces
+  created or moved outside their assignment are reconciled automatically.
+
+Waybar has one native module per numbered workspace, with the original icons
+and Malayalam labels. The active/visible states both show the full label and
+use matching styling, including the visible workspace on an unfocused output.
+Inactive occupied workspaces show the short icon. No persistent empty
+workspaces are created. Waybar's empty selected native button is visually
+collapsed via GTK CSS (not removed from Waybar's internal widget list).
+
+The Stow package already projects the entire canonical Hyprland and Waybar
+trees; the new Lua policy is automatically included in a fresh installation.
+No new package, service or machine-local setting is required. The consolidated
+Lua configuration embeds the same module. Run:
+
+```bash
+bash installer/tests/test-workspaces.sh
+python3 installer/tests/verify-workspaces.py
+```
+
+The first command tests allocation and native Lua callbacks against an isolated
+fake compositor, verifies the Waybar configuration and checks the regenerated
+consolidated file. The second is read-only and requires the actual Hyprland
+session; wait for monitor detection to settle first. It verifies all ten
+monitor rules plus existing and visible workspaces against the connected layout.
+If rules are not exposed in the expected JSON form, inspect
+`hyprctl -j workspacerules` before making any change. Repeat after unplugging,
+reconnecting, switching projection modes, and reloading. Physically exercise
+cross-monitor keybindings, mouse focus and Waybar clicking as a final check;
+mock tests do not test compositor rendering or actual monitor hardware.
+
 ## Machine-local settings and assets
 
 The installer creates `${XDG_CONFIG_HOME:-$HOME/.config}/hypr-local/hardware.conf`

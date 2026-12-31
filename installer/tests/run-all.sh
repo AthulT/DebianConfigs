@@ -27,6 +27,7 @@ suites=(
     test-deploy
     test-stow-migration
     test-centre-panel
+    test-workspaces
     test-assets
     test-services
     test-display-manager
