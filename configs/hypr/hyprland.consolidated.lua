@@ -201,6 +201,8 @@ hl.on("hyprland.start", function ()
 
   -- Disable authentication agent autostart: comment out both commands
   hl.exec_cmd("swayosd-server")
+  hl.exec_cmd("python3 ~/.config/hypr/scripts/audio-routing.py watch")
+  hl.exec_cmd("python3 ~/.config/hypr/scripts/lid-session.py watch")
   hl.exec_cmd("hyprpaper")
 
   -- Notification daemon supervised by systemd
@@ -229,6 +231,13 @@ hl.on("hyprland.shutdown", function ()
 
   -- Alternative: retain graphical services until user manager exits.
   -- Comment the cleanup command above.
+end)
+
+-- Start the per-session audio router when adding this configuration live.
+-- The helper uses a singleton lock, so repeated reloads do not duplicate it.
+hl.on("config.reloaded", function ()
+  hl.exec_cmd("python3 ~/.config/hypr/scripts/audio-routing.py watch")
+  hl.exec_cmd("python3 ~/.config/hypr/scripts/lid-session.py watch")
 end)
 
 end
@@ -1259,6 +1268,43 @@ for _, event in ipairs({
 }) do
     hl.on(event, function() schedule(true) end)
 end
+
+-- Native mirror/unmirror can change the logical output list without delivering
+-- a usable layout event (or while the event-driven one-shot is still settling).
+-- Observe actual logical outputs, not cursor focus or DPMS. Direct reconciliation
+-- here also recovers a missed/stalled debounce callback. Limit retries for an
+-- unchanged broken topology; any new topology or explicit event is still handled.
+local watched_signature, watchdog_failures
+local topology_watchdog = hl.timer(function()
+    if busy then return end
+    local current, _, outputs = policy.allocate(
+        hl.get_monitors({ all = true }), internal_output)
+    local names = {}
+    for _, monitor in ipairs(outputs) do names[#names + 1] = monitor.name end
+    local signature = table.concat(names, "\0")
+    if signature ~= watched_signature then
+        watched_signature = signature
+        watchdog_failures = 0
+    end
+    if #outputs == 0 then
+        topology_dirty = true
+        return
+    end
+    if same_owner(current) and not topology_dirty and not pending and not misplaced() then
+        watchdog_failures = 0
+        return
+    end
+    if (watchdog_failures or 0) >= 3 then return end
+    if timer then timer:set_enabled(false) end
+    pending = false
+    if run_reconcile() then
+        watchdog_failures = 0
+        attempts = 0
+    else
+        watchdog_failures = (watchdog_failures or 0) + 1
+        topology_dirty = true
+    end
+end, { timeout = 750, type = "repeat" })
 
 hl.on("workspace.created", function(ws)
     if not ws or not policy.managed(ws.id) then return end

@@ -28,6 +28,8 @@ hl.on("hyprland.start", function ()
 
   -- Disable authentication agent autostart: comment out both commands
   hl.exec_cmd("swayosd-server")
+  hl.exec_cmd("python3 ~/.config/hypr/scripts/audio-routing.py watch")
+  hl.exec_cmd("python3 ~/.config/hypr/scripts/lid-session.py watch")
   hl.exec_cmd("hyprpaper")
 
   -- Notification daemon supervised by systemd
@@ -56,4 +58,11 @@ hl.on("hyprland.shutdown", function ()
 
   -- Alternative: retain graphical services until user manager exits.
   -- Comment the cleanup command above.
+end)
+
+-- Start the per-session audio router when adding this configuration live.
+-- The helper uses a singleton lock, so repeated reloads do not duplicate it.
+hl.on("config.reloaded", function ()
+  hl.exec_cmd("python3 ~/.config/hypr/scripts/audio-routing.py watch")
+  hl.exec_cmd("python3 ~/.config/hypr/scripts/lid-session.py watch")
 end)

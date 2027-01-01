@@ -28,6 +28,11 @@ suites=(
     test-stow-migration
     test-centre-panel
     test-workspaces
+    test-display-menu
+    test-audio-routing
+    test-lid-session
+    test-power-policy
+    test-lid-recovery
     test-assets
     test-services
     test-display-manager

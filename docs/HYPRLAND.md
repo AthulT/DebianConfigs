@@ -174,7 +174,12 @@ In general each output gets `10 // n` numbers and the first `10 % n`
 outputs get one extra. Beyond ten outputs, extra outputs are unrestricted;
 named, special and numbered workspaces outside 1–10 are never moved by this
 policy. The display projection menu and wdisplays continue to manage output
-resolution, scale and mirroring as before.
+resolution, scale and mirroring as before. Selecting a projection mode
+accepts a successful change immediately, without a Keep/Revert dialogue.
+Failed or timed-out applications still restore the default configuration.
+The manual External screen only option is hidden by default. To expose it,
+set `SHOW_EXTERNAL_ONLY=1` in `configs/hypr/scripts/display-menu.sh`.
+Automatic external-display use after closed-lid wake is unaffected.
 
 - **Super+1–0:** focus the assigned monitor and workspace, including empty ones.
 - **Super+Shift+1–0:** move the focused window and follow it.
@@ -335,3 +340,207 @@ personal settings or files that were never committed.
 
 Actual desktop screenshots can be added after this last verification; this
 document deliberately does not include simulated screenshots.
+
+### Display-mode transitions
+
+The workspace allocator observes the logical monitor topology with a lightweight
+native Lua timer in addition to the existing monitor events. This catches
+native duplicate-to-extend transitions even if the compositor does not emit a
+layout-change notification or the event-driven reconciliation has not settled.
+It preserves the focused window and restores the assigned numbered workspace
+ranges automatically. Ordinary pointer focus does not move workspaces.
+
+Brightness uses the original laptop hardware backlight controls. External
+software brightness and DDC/CI are deliberately not managed. Hyprland may
+hide the mirror destination from its Wayland output registry, so independent
+software brightness in duplicate mode is not reliable. Use external monitor
+physical controls when necessary.
+
+### Automatic audio routing
+
+Audio routing is session-local and uses PipeWire through pactl. Physically
+available HDMI/DisplayPort audio, Bluetooth, wired headphones and USB audio
+can become the default when they appear. A disconnected HDMI sink may still
+exist in PipeWire; it is excluded unless its active port is explicitly
+available. Internal speakers with unknown jack availability remain usable.
+The newest observed available external endpoint wins, with a deterministic
+priority order when multiple devices appear in the same observation. On
+startup, an already-selected available external endpoint is retained; otherwise
+an available external endpoint is preferred. Disconnecting the selected
+output restores the most recently available remaining external device, then
+the laptop speaker or another valid endpoint. A manual selection is respected
+until a new device appears or the selected endpoint disappears.
+
+Waybar speaker controls:
+- Left-click: audio selector when multiple playback devices are available;
+  otherwise the original mute toggle.
+- Right-click: mute/unmute the current output.
+- Middle-click: microphone and Bluetooth profile selector even with one output.
+- Scroll and hardware volume/mic-mute keys: unchanged, acting on current defaults.
+
+The selector uses the same top-right Rofi dropdown theme and mouse interaction as the Bluetooth menu. For Bluetooth,
+high-quality A2DP playback is preserved; choosing a headset/hands-free profile
+explicitly enables bidirectional audio when supported. If the selected Bluetooth
+headset exposes an available microphone, it is selected automatically, with
+capture fallback when disconnected. HDMI outputs do not change the microphone.
+Existing streams on the former default are requested to move; explicitly routed
+streams on other devices are left alone. Volume and mute values are not reset.
+A singleton helper watches PipeWire changes during the Hyprland session.
+No system-wide audio rules, i3/Sway settings or display-manager files are edited.
+
+Diagnostics: `python3 ~/.config/hypr/scripts/audio-routing.py status`,
+`pactl get-default-sink`, `pactl get-default-source`.
+Run `bash installer/tests/test-audio-routing.sh` for the offline audio
+availability regressions, and `bash installer/tests/run-all.sh` for all suites.
+The offline tests verify audio routing decisions. Actual HDMI playback and
+Bluetooth profiles must also be tested with the relevant hardware connected.
+
+### Lid close, external displays and secure lock screen
+
+Full installations and updates install a system-wide logind drop-in that
+requests suspend on lid closure, including on AC power and while docked.
+In the active local Hyprland session the lid watcher holds only a low-level
+lid-switch inhibitor and handles the open-to-closed edge itself: lock with
+Hyprlock, confirm the compositor is locked, then request suspend. Hypridle
+also waits for the genuine Wayland session lock before sleep. Manual and idle
+suspend remain available; the original idle timeout and hardware brightness
+controls are retained.
+
+- With the lid open, the enabled laptop screen is the primary lock display;
+  otherwise use the first available external display in left-to-right order.
+- Secondary displays show black pixels while locked. In duplicate mode,
+  temporarily separate mirrored outputs after the session is securely locked.
+  A short transition before secondary blackout is possible.
+- Closing the lid suspends even when docked. After a successful external
+  keyboard/mouse wake with the lid still closed, use the external display(s)
+  independently, with the first external as primary. Do not sleep again
+  merely because the lid remains closed; idle timeout still applies.
+- Reopening the lid while locked shows the lock on the laptop, if available.
+  Restore the previous extend/duplicate (or external-only) configuration on
+  authentication and lid reopen. If already unlocked, reopen restores it
+  immediately. A subsequent lid close suspends again.
+- If the external output disappears, retain a usable display where possible.
+  The workspace allocator reconciles numbered workspaces on topology changes.
+
+The temporary blackout uses Hyprland's CTM v2 output protocol and is not an
+external brightness feature. Hyprlock and PAM remain the sole authentication
+boundary. If the protocol is absent, occupied by another client, or the
+display handoff fails, the native secure lock remains visible rather than
+risking a black primary or weakening authentication. The watcher saves the
+mode, position, scale, transform and mirror layout in the session runtime
+directory; exotic per-output color/HDR options are not serialized. USB or
+Bluetooth wake capability depends on firmware, hardware and kernel support.
+The closed-lid wake edge policy is specific to Hyprland; other desktops use
+native logind behavior.
+
+Diagnostics: `hyprctl locked`, `systemd-inhibit --list`,
+`python3 ~/.config/hypr/scripts/lid-session.py status`.
+If the lock display is unexpectedly black, switch to another TTY; the
+watcher releases its temporary mask when the Hyprland session is inactive.
+Do not terminate Hyprlock or bypass authentication.
+
+### Bluetooth boot policy
+
+BlueZ is configured with `AutoEnable=false`. A boot-only systemd oneshot
+orders after normal udev/rfkill startup and waits briefly for the rfkill
+device and default BlueZ controller instead of relying on an early path
+condition. It powers off a ready controller if necessary, then unblocks
+Bluetooth (power-off may itself change rfkill state). It retries boundedly
+and checks both the soft-block state and the ready controller's power state.
+An absent adapter is allowed; a persistent failure on detected hardware
+is reported. Very late controllers still rely on BlueZ AutoEnable=false
+and the menu's explicit unblock-on-enable logic. The Bluetooth dropdown's
+ON action unblocks and enables the controller. OFF powers it down without
+deliberately blocking the radio. Hardware blocks must be resolved at the
+device; WLAN, pairing data and audio volume are not modified.
+
+The boot service verifies the powered-off, soft-unblocked state at
+completion. Subsequent desktop or platform radio management may
+soft-block Bluetooth again. This is acceptable while the controller
+is powered off. The final functional requirement is that explicit ON
+through the Bluetooth dropdown clears the soft block and enables the
+controller, and OFF powers it down successfully.
+
+This behavior has been verified on the development ThinkPad.
+Permanent soft-unblocked state is not a requirement, and no
+continuous rfkill enforcement is installed.
+
+See [Debian system changes](SYSTEM-CHANGES.md) for the complete inventory
+of copied system files, systemd activation, conditional greetd setup,
+package-manager side effects and recovery boundaries.
+
+Existing installations can preview and install the two system policies with:
+
+```bash
+bash installer/power-policy.sh --dry-run
+bash installer/power-policy.sh --apply
+```
+
+Reboot to activate the policy and updated hypridle configuration. The installer
+does not restart logind, Bluetooth or the display manager. Configs-only and
+user rollback do not touch these root-owned files. The policy writes only
+`/etc/systemd/logind.conf.d/90-debianconfigs-lid.conf`,
+`/etc/systemd/system/debianconfigs-bluetooth-ready.service` and the BlueZ
+`[Policy] AutoEnable` setting in `/etc/bluetooth/main.conf`. Any replaced
+file is preserved once beside it as `.debianconfigs-original`. To undo root
+provisioning, disable `debianconfigs-bluetooth-ready.service`, review and
+restore the corresponding original files (or remove the two newly created
+files if there were no originals), then reload systemd and reboot.
+
+Run `bash installer/tests/test-lid-session.sh` and
+`bash installer/tests/test-power-policy.sh` for the offline tests.
+Actual lid events, monitor blackout, USB wake and Bluetooth controller startup
+must be tested on hardware after reboot.
+
+### Single-point recovery for the lid/audio/Bluetooth update
+
+On an existing checkout, use the recovery helper **before applying this
+combined patch**. Extract only its new file into a temporary directory, not
+into the live checkout. With the downloaded patch path assigned to `PATCH`:
+
+```bash
+BOOTSTRAP=$(mktemp -d)
+git -C "$BOOTSTRAP" init -q
+git -C "$BOOTSTRAP" apply --include=installer/lid-patch-recovery.py "$PATCH"
+python3 "$BOOTSTRAP/installer/lid-patch-recovery.py" apply \
+    "$HOME/DebianConfigs" "$PATCH"
+```
+
+The helper checks the patch and active unlocked Hyprland session, creates
+and verifies one checkpoint **before any application of the patch**, then
+applies the saved patch, runs the complete test suite and Stow verifier, and
+provisions the root-owned policies only if these checks pass. It does not
+reboot or commit/push Git. A failed stage stops and keeps the recovery point.
+
+The checkpoint is at
+`${XDG_STATE_HOME:-$HOME/.local/state}/debianconfigs/lid-patch-recovery`.
+It saves exact pre-patch bytes and permissions (including uncommitted changes)
+for all repository files named in the patch; records originally absent files;
+and saves the three root policy files, their possible original/staging files,
+and the specific Bluetooth service enablement link. It also retains the
+original patch, recovery script, checksums and read-only pre-update monitor
+and radio diagnostics. The Git index, unrelated files and existing backup
+snapshots are left alone. An existing checkpoint is never overwritten.
+
+Check or restore from either Hyprland or a regular TTY as the original user:
+
+```bash
+RECOVERY="${XDG_STATE_HOME:-$HOME/.local/state}/debianconfigs/lid-patch-recovery"
+python3 "$RECOVERY/restore.py" verify
+python3 "$RECOVERY/restore.py" restore
+```
+
+Restore deliberately affects the saved paths only: changes made to those
+paths after installing the patch are saved inside the same checkpoint in
+a `before-restore-*` directory before replacement. Unrelated paths remain
+untouched. The recovery script restores the original contents, permissions,
+symlink or absence; removes only empty patch-created directories; reloads
+systemd without restarting graphical/logind/Bluetooth processes; and verifies
+the restored files. Reboot afterwards to return to the original configuration.
+The checkpoint remains available even after successful restoration.
+
+This is a scoped recovery point, not a disk image. It does not alter Git
+history or index, restore volatile monitor/audio/radio runtime states or
+roll back unrelated package upgrades. The pre-update diagnostics are for
+manual inspection only. The normal fresh-install pipeline remains separate
+and does not require this patch-migration checkpoint.

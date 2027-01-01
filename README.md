@@ -17,6 +17,7 @@ SwayNC, hardware detection and an integrated installer.
 ### Documentation
 
 - [Desktop and installation guide](docs/HYPRLAND.md)
+- [Debian system changes, systemd policies and recovery](docs/SYSTEM-CHANGES.md)
 - [GNU Stow management](installer/STOW.md)
 - [Installer architecture and recovery](installer/INTEGRATION.md)
 - [Waybar and notification centre](installer/WAYBAR-CENTRE.md)

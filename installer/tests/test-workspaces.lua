@@ -160,7 +160,7 @@ hl = {
     end,
     exec_scheduled_prop_refresh_immediately=function() refreshes=refreshes+1 end,
     timer=function(cb,opts)
-        local t={cb=cb,enabled=true,timeout=opts.timeout}
+        local t={cb=cb,enabled=true,timeout=opts.timeout,type=opts.type}
         function t:set_enabled(value) self.enabled=value end
         function t:set_timeout(value) self.timeout=value end
         table.insert(timers,t); return t
@@ -196,11 +196,18 @@ local function flush()
     for _=1,10 do
         local ran=false
         for _, timer in ipairs(timers) do
-            if timer.enabled then timer.enabled=false; timer.cb(); ran=true end
+            if timer.enabled and timer.type ~= "repeat" then
+                timer.enabled=false; timer.cb(); ran=true
+            end
         end
         if not ran then return end
     end
     error("timer/event feedback loop")
+end
+local function tick()
+    for _, timer in ipairs(timers) do
+        if timer.enabled and timer.type == "repeat" then timer.cb() end
+    end
 end
 local function press(key) assert(bindings["SUPER + "..key],key)() end
 local function assert_assignments()
@@ -320,6 +327,37 @@ assert_assignments()
 eq(w3.workspace.monitor.name,laptop.name)
 eq(focused.name,laptop.name); eq(active_window,w3)
 pass("mirrored and external-only transitions restore full workspace ranges and focus")
+
+-- The live regression: Hyprland changes mirror state WITHOUT a usable monitor
+-- event. The timer, not a keyboard action, must restore the correct ownership.
+tick() -- establish observed baseline
+dp.is_mirror=true
+for _, ws in pairs(spaces) do
+    if ws.monitor==dp then ws.monitor=laptop end -- no workspace move event
+end
+dp.active_workspace=nil
+focus(laptop.name,w3.workspace)
+tick()
+assert_assignments()
+eq(rule_target(10),laptop.name)
+eq(w9.workspace.monitor.name,laptop.name)
+dp.is_mirror=false
+dp.active_workspace=define_ws(13,dp.name,0)
+-- No monitor.layout_changed, config.reloaded, timer flush or keyboard press.
+tick()
+assert_assignments()
+eq(rule_target(6),dp.name)
+eq(w9.workspace.monitor.name,dp.name)
+eq(w2.workspace.monitor.name,dp.name)
+eq(active_window,w3)
+eq(focused.name,laptop.name)
+pass("silent duplicate-to-extend transition reconciles automatically, without keypress")
+local steady_moves, steady_rules, steady_refreshes=#moves,#registered,refreshes
+for i=1,5 do tick() end
+eq(#moves,steady_moves)
+eq(#registered,steady_rules)
+eq(refreshes,steady_refreshes)
+pass("idle topology watchdog does not move workspaces or churn rules")
 
 -- No output, then resume; managed rules remain safe during transition.
 laptop.enabled=false; dp.enabled=false; emit("monitor.layout_changed"); flush()

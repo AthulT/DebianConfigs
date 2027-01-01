@@ -35,6 +35,13 @@ validation_config_tree()
         fi
     done < <(find "$root/hypr/scripts" -type f -name '*.sh' -print0)
 
+    python3 - "$root/hypr/scripts" <<'PYCODE' || die "Invalid Hyprland Python script."
+from pathlib import Path
+import sys
+for p in Path(sys.argv[1]).glob("*.py"):
+    compile(p.read_text(encoding="utf-8"), str(p), "exec")
+PYCODE
+
     jq empty "$root/swaync/config.json" || die "Invalid SwayNC JSON."
     while IFS= read -r -d '' path; do
         python3 "$MODULE_DIR/validate-jsonc.py" "$path" ||

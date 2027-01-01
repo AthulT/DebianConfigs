@@ -248,6 +248,7 @@ show_plan()
             printf '  - Systemd user manager reload\n'
             printf '  - Service configuration\n'
             printf '  - Installation validation\n'
+            printf '  - System-wide lid and Bluetooth boot policy\n'
             printf '  - Conditional greetd + tuigreet provisioning\n'
             ;;
         packages)
@@ -271,6 +272,7 @@ show_plan()
             printf '  - Configuration backup\n'
             printf '  - Configuration and asset update\n'
             printf '  - Installation validation\n'
+            printf '  - System-wide lid and Bluetooth boot policy\n'
             printf '  - Conditional greetd + tuigreet provisioning\n'
             ;;
         rollback)
@@ -418,7 +420,7 @@ load_modules()
     local name
     # Keep module loading restricted to the known installer files.
     bootstrap_path "$MODULE_DIR"
-    for name in path-safety preflight repository packages backup rollback hardware stow-layout deploy assets services display-manager validation; do
+    for name in path-safety preflight repository packages backup rollback hardware stow-layout deploy assets services display-manager power-policy validation; do
         [[ -f "$MODULE_DIR/$name.sh" && ! -L "$MODULE_DIR/$name.sh" ]] ||
             die "Installer module missing or invalid: $name.sh"
         source "$MODULE_DIR/$name.sh"
@@ -592,6 +594,7 @@ main()
         install_configuration
         # The user desktop is already verified and its transaction committed.
         # System-wide package/config changes have their own recovery boundary.
+        power_policy_install
         display_manager_install
     fi
 

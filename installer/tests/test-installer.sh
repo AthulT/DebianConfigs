@@ -68,6 +68,16 @@ printf 'bash\nstow\n' > "$FIXTURE/installer/packages.txt"
 # The test machine may be a different Debian release.
 # Override only the fixture OS check, never the deployed installer.
 printf '\npreflight_os() { log "Sandbox OS check"; }\n' >> "$FIXTURE/installer/preflight.sh"
+# System provisioning uses its own mock-root regression suite. Record the
+# orchestration invocation here instead of modifying the host /etc.
+cat >> "$FIXTURE/installer/power-policy.sh" <<'MOCK_POWER'
+power_policy_install() {
+    if [[ "$MODE" == full || "$MODE" == update ]] && (( ! DRY_RUN )); then
+        printf 'power-policy %s\n' "$MODE" >> "$MOCK_LOG"
+    fi
+}
+MOCK_POWER
+
 
 REAL_GIT="$(command -v git)"
 REAL_JQ="$(command -v jq)"
@@ -219,6 +229,7 @@ cmp "$REPO/configs/kitty/Wallpapers/debian_dune.png" "$LIVE/Pictures/Wallpapers/
 [[ -f "$DATA/fonts/DebianConfigs/fixture.ttf" && -f "$CONFIG/hypr-local/hardware.conf" ]]
 grep -q 'All installed configuration, font, wallpaper and systemd file checks passed' "$TEST_ROOT/run.log"
 grep -q daemon-reload "$MOCK_LOG"
+grep -qx "power-policy full" "$MOCK_LOG"
 [[ "$(stat -Lc '%a' "$CONFIG/systemd/user/swaync.service.d/90-hyprland-session.conf")" == 600 ]]
 [[ "$(stat -Lc '%a' "$CONFIG/systemd/user/hyprpolkitagent.service.d/90-hyprland-session.conf")" == 644 ]]
 pass "Full pipeline installs files, assets, hardware, drop-ins and preserves permissions"
@@ -269,6 +280,7 @@ grep -q 'local changes. Update refused' "$TEST_ROOT/run.log"
 "$REAL_GIT" -C "$REPO" restore configs/hypr/config
 check_log --update --yes
 grep -qx pull "$MOCK_LOG"
+grep -qx "power-policy update" "$MOCK_LOG"
 [[ -L "$CONFIG/hypr" ]]
 grep -q 'Pre-update Git revision:' "$TEST_ROOT/run.log"
 pass "Dirty update rejected; clean update snapshots before pull and reconciles links"

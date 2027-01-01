@@ -136,6 +136,13 @@ set_power() {
 
     transition_pid=$!
 
+    # A remembered rfkill soft block is different from BlueZ Powered=no.
+    # Lift only Bluetooth soft blocks on an explicit ON request. Never
+    # touch WLAN, hard blocks, paired devices, or block the radio on OFF.
+    if [[ "$state" == on ]]; then
+        rfkill unblock bluetooth >/dev/null 2>&1 || true
+    fi
+
     # Request the hardware power transition.
     bluetoothctl --timeout 10 power "$state" \
         >/dev/null 2>&1 || true
@@ -162,7 +169,7 @@ set_power() {
     fi
 
     notify "Bluetooth error" \
-        "Power transition failed. Check rfkill."
+        "Power transition failed. Check the Bluetooth hardware switch or rfkill status."
 
     return 1
 }

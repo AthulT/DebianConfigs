@@ -14,12 +14,16 @@ LOCK="$XDG_RUNTIME_DIR/hypr-display-menu.lock"
 EXTERNAL_MODE=$(hardware_get EXTERNAL_MODE preferred)
 EXTERNAL_SCALE=$(hardware_number EXTERNAL_SCALE 1 0.5 4)
 EXTERNAL_POSITION=$(hardware_get EXTERNAL_POSITION auto-right)
-CONFIRM_TIMEOUT=15
+APPLY_TIMEOUT=15
+
+# Set to 1 to restore the manual "External screen only" menu option.
+# Automatic closed-lid external-display handling is independent of this switch.
+SHOW_EXTERNAL_ONLY=0
 
 # Alternative configurations
 # EXTERNAL_POSITION="auto-left"
 # EXTERNAL_POSITION="auto-up"
-# CONFIRM_TIMEOUT=30
+# APPLY_TIMEOUT=30
 
 # Prevent multiple display menus.
 exec 9>"$LOCK"
@@ -126,15 +130,21 @@ while true; do
                  "Laptop display active. No external display detected."
         ) || exit 0
     else
+        OPTIONS=(
+            "Laptop screen only" "computer-laptop"
+            "Duplicate displays" "video-display"
+            "Extend displays" "preferences-desktop-display"
+        )
+        if [[ "$SHOW_EXTERNAL_ONLY" == 1 ]]; then
+            OPTIONS+=("External screen only" "video-display")
+        fi
+        OPTIONS+=(
+            "Detect displays" "view-refresh"
+            "Advanced display settings" "preferences-system"
+            "Cancel" "window-close"
+        )
         CHOICE=$(
-            printf '%s\0icon\x1f%s\n' \
-                "Laptop screen only" "computer-laptop" \
-                "Duplicate displays" "video-display" \
-                "Extend displays" "preferences-desktop-display" \
-                "External screen only" "video-display" \
-                "Detect displays" "view-refresh" \
-                "Advanced display settings" "preferences-system" \
-                "Cancel" "window-close" |
+            printf '%s\0icon\x1f%s\n' "${OPTIONS[@]}" |
             menu "Display configuration" \
                  "$COUNT external display(s) detected."
         ) || exit 0
@@ -161,7 +171,11 @@ done
 # Reject unexpected selections.
 case "$CHOICE" in
     "Laptop screen only"|"Duplicate displays"|\
-    "Extend displays"|"External screen only")
+    "Extend displays")
+        ;;
+    "External screen only")
+        # Also refuse a manually typed hidden Rofi entry.
+        [[ "$SHOW_EXTERNAL_ONLY" == 1 ]] || exit 0
         ;;
     *)
         exit 0
@@ -188,12 +202,12 @@ for output in "${EXTERNALS[@]}"; do
 done
 
 # Recovery watchdog:
-# Restore the default monitor configuration unless
-# the user confirms the new configuration.
+# Restore the default monitor configuration if applying the new layout
+# stalls or fails. Successful changes are accepted automatically.
 TOKEN=$(mktemp "$XDG_RUNTIME_DIR/display-rollback.XXXXXX")
 
 (
-    sleep "$CONFIRM_TIMEOUT"
+    sleep "$APPLY_TIMEOUT"
 
     if [ -e "$TOKEN" ]; then
         hyprctl reload >/dev/null
@@ -245,7 +259,7 @@ apply_configuration() {
     esac
 }
 
-if ! apply_configuration; then
+if ! apply_configuration || [ ! -e "$TOKEN" ]; then
     hyprctl reload >/dev/null
     rm -f "$TOKEN"
     notify "Display configuration failed" \
@@ -253,19 +267,6 @@ if ! apply_configuration; then
     exit 1
 fi
 
-CONFIRM=$(
-    printf '%s\n' "Keep changes" "Revert changes" |
-        timeout "$((CONFIRM_TIMEOUT - 2))" \
-        rofi -dmenu -i \
-            -theme "$THEME" \
-            -p "Confirm display settings" \
-            -mesg "Automatic rollback after $CONFIRM_TIMEOUT seconds."
-) || CONFIRM="Revert changes"
-
-if [ "$CONFIRM" = "Keep changes" ] && [ -e "$TOKEN" ]; then
-    rm -f "$TOKEN"
-    notify "Display configuration" "$CHOICE"
-else
-    hyprctl reload >/dev/null
-    rm -f "$TOKEN"
-fi
+# Accept a successfully applied layout immediately and disarm the watchdog.
+rm -f "$TOKEN"
+notify "Display configuration" "$CHOICE"

@@ -1,0 +1,43 @@
+[Unit]
+Description=Prepare Bluetooth radio in the powered-off, unblocked state
+# Keep vendor rfkill restoration intact; order after it when scheduled.
+# Do not pull in its device-bound service on machines without radio hardware.
+Wants=bluetooth.service
+After=systemd-udev-trigger.service systemd-rfkill.service bluetooth.service
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+# A one-time ConditionPathExists can skip the entire job during coldplug.
+# Wait briefly for the node instead, without delaying radio-less systems indefinitely.
+TimeoutStartSec=35s
+Environment=LC_ALL=C
+ExecStartPre=-/usr/bin/udevadm wait --timeout=5 --initialized=false /dev/rfkill
+# Wait for BlueZ to enumerate the adapter before turning it off. A late
+# power-off can itself change rfkill state, so unblock AFTER powering down.
+# ':' keeps systemd from expanding the shell variables.
+ExecStart=:/bin/sh -ec ' \
+    if [ ! -c /dev/rfkill ]; then echo "No rfkill device; skipping Bluetooth preparation"; exit 0; fi; \
+    powered() { output=$(/usr/bin/bluetoothctl --timeout 1 show 2>/dev/null || true); echo "$output" | /usr/bin/sed -n "s/^[[:space:]]*Powered: //p"; }; \
+    state=; seen=no; \
+    for attempt in 1 2 3 4 5 6; do \
+        state=$(powered); case "$state" in yes|no) seen=yes; break;; esac; /bin/sleep 0.5; \
+    done; \
+    if [ -z "$state" ]; then echo "No ready default Bluetooth controller; checking rfkill only"; fi; \
+    for attempt in 1 2 3; do \
+        state=$(powered); case "$state" in yes|no) seen=yes;; esac; \
+        if [ "$state" = yes ]; then /usr/bin/bluetoothctl --timeout 2 power off || true; fi; \
+        radios=$(/usr/sbin/rfkill list bluetooth); \
+        if [ -n "$radios" ]; then /usr/sbin/rfkill unblock bluetooth; fi; \
+        /bin/sleep 1; \
+        radios=$(/usr/sbin/rfkill list bluetooth); state=$(powered); \
+        if echo "$radios" | /usr/bin/grep -q "Soft blocked: yes"; then continue; fi; \
+        case "$state" in yes) continue;; no) echo "Bluetooth powered off and soft-unblocked"; exit 0;; esac; \
+        if [ "$seen" = yes ]; then continue; fi; \
+        if [ -z "$radios" ]; then echo "No Bluetooth adapter; skipping"; else echo "Bluetooth rfkill unblocked; no ready controller (AutoEnable=false)"; fi; exit 0; \
+    done; \
+    echo "Bluetooth boot preparation failed: controller remains powered on or soft blocked" >&2; exit 1'
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

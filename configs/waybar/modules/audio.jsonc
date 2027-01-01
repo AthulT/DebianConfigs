@@ -18,7 +18,9 @@
         "scroll-step": 5,
         "max-volume": 100,
 
-        "on-click": "swayosd-client --output-volume mute-toggle",
+        "on-click": "python3 ~/.config/hypr/scripts/audio-routing.py menu",
+        "on-click-right": "swayosd-client --output-volume mute-toggle",
+        "on-click-middle": "python3 ~/.config/hypr/scripts/audio-routing.py inputs",
         "on-scroll-up": "swayosd-client --output-volume +5 --max-volume 100",
         "on-scroll-down": "swayosd-client --output-volume -5 --max-volume 100"
 
