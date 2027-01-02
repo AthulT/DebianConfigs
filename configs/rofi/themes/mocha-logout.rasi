@@ -1,11 +1,8 @@
+@import "~/.config/hypr-local/active-theme/rofi-colors.rasi"
+
 * {
     font: "Noto Sans 11";
 
-    base:    #1e1e2e;
-    surface: #313244;
-    text:    #cdd6f4;
-    mauve:   #cba6f7;
-    red:     #f38ba8;
 
     background-color: transparent;
     text-color: @text;

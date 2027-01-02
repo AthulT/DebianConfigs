@@ -1,0 +1,27 @@
+/* hyprland palette — shared semantic aliases */
+@define-color rosewater #ffffff;
+@define-color flamingo #e0f6f4;
+@define-color pink #a7e6df;
+@define-color mauve #00ccaa;
+@define-color red #ff7777;
+@define-color maroon #e06060;
+@define-color peach #ffbb88;
+@define-color yellow #f2dc85;
+@define-color green #8be898;
+@define-color teal #44dec0;
+@define-color sky #66ddff;
+@define-color sapphire #3399ee;
+@define-color blue #66bbff;
+@define-color lavender #66ddff;
+@define-color text #dadada;
+@define-color subtext1 #c4c4c4;
+@define-color subtext0 #a8a8a8;
+@define-color overlay2 #999999;
+@define-color overlay1 #8a8a8a;
+@define-color overlay0 #707070;
+@define-color surface2 #454545;
+@define-color surface1 #353535;
+@define-color surface0 #272727;
+@define-color base #181818;
+@define-color mantle #202020;
+@define-color crust #101010;

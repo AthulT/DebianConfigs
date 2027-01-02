@@ -300,3 +300,14 @@ only with the interactive scoped tool after reviewing its report.
 **Rule:** if a change is required to reproduce the desktop on another
 machine, its source, dependencies, deployment, verification and recovery
 instructions must be represented in the repository.
+
+## Theme maintenance
+
+Follow [docs/THEMES.md](docs/THEMES.md) when changing appearance profiles.
+Keep palette fragments, Lua modules and the consolidated configuration in sync.
+Run the theme, optional-theme and display-manager regressions and complete
+suite, then verify every profile live. New profiles must carry the GTK3/4 and
+Firefox fragments (opt-in) and a matching tuigreet ANSI palette. The
+installed greeter helper is a root-owned snapshot; updates to it require
+separate, deliberate privileged review, not a Git pull alone.
+Do not commit the active/previous theme links from a user home directory.

@@ -1,0 +1,18 @@
+/* Optional user-level GTK3 colour overrides — dune.
+   Geometry, fonts, icon/cursor theme and settings.ini are unchanged. */
+@define-color theme_bg_color #14110f;
+@define-color theme_fg_color #e6d8c3;
+@define-color theme_base_color #2f261e;
+@define-color theme_text_color #e6d8c3;
+@define-color theme_selected_bg_color #d98c3f;
+@define-color theme_selected_fg_color #0b0908;
+@define-color theme_unfocused_bg_color #14110f;
+@define-color theme_unfocused_fg_color #e6d8c3;
+@define-color theme_unfocused_base_color #2f261e;
+@define-color theme_unfocused_text_color #e6d8c3;
+@define-color theme_unfocused_selected_bg_color #3d3025;
+@define-color theme_unfocused_selected_fg_color #e6d8c3;
+@define-color borders #3d3025;
+@define-color error_color #d15a3e;
+window.background.csd, dialog.background.csd { background-color: #14110f; color: #e6d8c3; }
+headerbar, .titlebar { background-image: none; background-color: #2f261e; color: #e6d8c3; }

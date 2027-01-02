@@ -1,0 +1,33 @@
+/* Optional user-level GTK4 / modern libadwaita colours — hyprland.
+   The user preference has higher priority than packaged app themes. */
+:root {
+  --accent-bg-color: #00ccaa;
+  --accent-fg-color: #101010;
+  --accent-color: #00ccaa;
+  --window-bg-color: #181818;
+  --window-fg-color: #dadada;
+  --view-bg-color: #272727;
+  --view-fg-color: #dadada;
+  --headerbar-bg-color: #272727;
+  --headerbar-fg-color: #dadada;
+  --headerbar-border-color: #353535;
+  --headerbar-backdrop-color: #181818;
+  --card-bg-color: #272727;
+  --card-fg-color: #dadada;
+  --popover-bg-color: #272727;
+  --popover-fg-color: #dadada;
+  --dialog-bg-color: #181818;
+  --dialog-fg-color: #dadada;
+  --sidebar-bg-color: #272727;
+  --sidebar-fg-color: #dadada;
+  --error-color: #ff7777;
+}
+/* Plain GTK4 applications can also use named colours. */
+@define-color theme_bg_color #181818;
+@define-color theme_fg_color #dadada;
+@define-color theme_base_color #272727;
+@define-color theme_text_color #dadada;
+@define-color theme_selected_bg_color #00ccaa;
+@define-color theme_selected_fg_color #101010;
+window.background.csd, dialog.background.csd { background-color: #181818; color: #dadada; }
+headerbar, .titlebar { background-image: none; background-color: #272727; color: #dadada; }

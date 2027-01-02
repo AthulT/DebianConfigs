@@ -1,0 +1,33 @@
+/* Optional user-level GTK4 / modern libadwaita colours — dune.
+   The user preference has higher priority than packaged app themes. */
+:root {
+  --accent-bg-color: #d98c3f;
+  --accent-fg-color: #0b0908;
+  --accent-color: #d98c3f;
+  --window-bg-color: #14110f;
+  --window-fg-color: #e6d8c3;
+  --view-bg-color: #2f261e;
+  --view-fg-color: #e6d8c3;
+  --headerbar-bg-color: #2f261e;
+  --headerbar-fg-color: #e6d8c3;
+  --headerbar-border-color: #3d3025;
+  --headerbar-backdrop-color: #14110f;
+  --card-bg-color: #2f261e;
+  --card-fg-color: #e6d8c3;
+  --popover-bg-color: #2f261e;
+  --popover-fg-color: #e6d8c3;
+  --dialog-bg-color: #14110f;
+  --dialog-fg-color: #e6d8c3;
+  --sidebar-bg-color: #2f261e;
+  --sidebar-fg-color: #e6d8c3;
+  --error-color: #d15a3e;
+}
+/* Plain GTK4 applications can also use named colours. */
+@define-color theme_bg_color #14110f;
+@define-color theme_fg_color #e6d8c3;
+@define-color theme_base_color #2f261e;
+@define-color theme_text_color #e6d8c3;
+@define-color theme_selected_bg_color #d98c3f;
+@define-color theme_selected_fg_color #0b0908;
+window.background.csd, dialog.background.csd { background-color: #14110f; color: #e6d8c3; }
+headerbar, .titlebar { background-image: none; background-color: #2f261e; color: #e6d8c3; }

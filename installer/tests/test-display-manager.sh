@@ -13,6 +13,7 @@ DM_ETC="$TEST/etc"
 DM_SHARE="$TEST/share"
 DM_BIN="$TEST/bin"
 DM_CACHE="$TEST/cache/tuigreet"
+DM_HELPER="$TEST/libexec/debianconfigs-tuigreet-theme"
 LOG="$TEST/commands"
 PASSED=0
 
@@ -23,12 +24,13 @@ pass() { PASSED=$((PASSED+1)); printf 'PASS: %s\n' "$*"; }
 
 reset()
 {
-    rm -rf -- "$DM_ETC" "$DM_SHARE" "$DM_BIN" "$TEST/cache"
+    rm -rf -- "$DM_ETC" "$DM_SHARE" "$DM_BIN" "$TEST/cache" "$TEST/libexec"
     mkdir -p "$DM_ETC" "$DM_SHARE/wayland-sessions" "$DM_BIN"
     unset DISPLAY WAYLAND_DISPLAY XDG_SESSION_TYPE
     MODE=full
     DRY_RUN=1
     DM_PROVISION=0
+    THEME_CHOSEN=mocha
     LOAD=not-found
     GREETD_LOAD=not-found
     FRAGMENT=/usr/lib/systemd/system/greetd.service
@@ -87,7 +89,7 @@ run()
                 command mkdir -p -- "${@: -1}"
                 command chmod 700 -- "${@: -1}"
             else
-                command install -m 644 -- "${@: -2:1}" "${@: -1}"
+                command install -m "${*: -4:1}" -- "${@: -2:1}" "${@: -1}"
             fi
             ;;
         systemctl)
@@ -205,6 +207,8 @@ display_manager_plan
 display_manager_install
 cmp "$REPO_DIR/installer/greetd/config.toml" "$DM_ETC/greetd/config.toml"
 [[ -f "$DM_ETC/greetd/config.toml.debianconfigs-original" && -d "$DM_CACHE" ]]
+[[ -x "$DM_HELPER" ]]
+cmp "$DM_HELPER" "$REPO_DIR/installer/greetd/theme.py"
 grep -qx 'systemctl enable greetd.service' "$LOG"
 grep -qx 'systemctl set-default graphical.target' "$LOG"
 ! grep -Eq 'systemctl (start|restart|stop|disable|mask)' "$LOG"
@@ -212,6 +216,34 @@ grep -qx 'systemctl set-default graphical.target' "$LOG"
 : > "$LOG"
 expect_skip
 pass "Fresh provisioning retains vendor config, enables boot, and is idempotent without restart"
+
+for theme in dune hyprland; do
+    reset
+    DRY_RUN=0
+    THEME_CHOSEN="$theme"
+    display_manager_plan
+    display_manager_install
+    python3 "$REPO_DIR/installer/greetd/theme.py" render "$theme"         "$REPO_DIR/installer/greetd/config.toml" | cmp - "$DM_ETC/greetd/config.toml"
+    [[ -x "$DM_HELPER" ]]
+    ! grep -Eq 'systemctl (start|restart|stop|disable|mask)' "$LOG"
+done
+pass "Fresh installation follows the chosen desktop theme only"
+
+reset
+DRY_RUN=0
+packages_install_test() {
+    local PACKAGE_MANIFEST="$REPO_DIR/installer/greetd/packages.txt"
+    packages_install reuse-metadata
+}
+packages_install_test
+mkdir -p "${DM_HELPER%/*}"
+printf 'existing unrelated helper\n' > "$DM_HELPER"
+: > "$LOG"
+expect_failure display_manager_configure
+grep -qx 'existing unrelated helper' "$DM_HELPER"
+[[ ! -s "$LOG" ]]
+pass "Refuses to replace an unmanaged privileged helper"
+
 
 reset
 DRY_RUN=0
@@ -261,5 +293,6 @@ expect_failure display_manager_install
 [[ ! -s "$LOG" ]]
 pass "Unsafe autologin template rejected before package operation"
 
-echo "ALL DISPLAY MANAGER TESTS PASSED ($PASSED/12)"
-[[ "$PASSED" == 12 ]]
+PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/installer/tests/test-greeter-theme.py"
+echo "ALL DISPLAY MANAGER TESTS PASSED ($PASSED/14)"
+[[ "$PASSED" == 14 ]]

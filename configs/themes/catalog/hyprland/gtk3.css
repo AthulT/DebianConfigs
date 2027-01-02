@@ -1,0 +1,18 @@
+/* Optional user-level GTK3 colour overrides — hyprland.
+   Geometry, fonts, icon/cursor theme and settings.ini are unchanged. */
+@define-color theme_bg_color #181818;
+@define-color theme_fg_color #dadada;
+@define-color theme_base_color #272727;
+@define-color theme_text_color #dadada;
+@define-color theme_selected_bg_color #00ccaa;
+@define-color theme_selected_fg_color #101010;
+@define-color theme_unfocused_bg_color #181818;
+@define-color theme_unfocused_fg_color #dadada;
+@define-color theme_unfocused_base_color #272727;
+@define-color theme_unfocused_text_color #dadada;
+@define-color theme_unfocused_selected_bg_color #353535;
+@define-color theme_unfocused_selected_fg_color #dadada;
+@define-color borders #353535;
+@define-color error_color #ff7777;
+window.background.csd, dialog.background.csd { background-color: #181818; color: #dadada; }
+headerbar, .titlebar { background-image: none; background-color: #272727; color: #dadada; }

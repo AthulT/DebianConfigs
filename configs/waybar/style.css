@@ -1,9 +1,9 @@
 /* ==================================================
- * WAYBAR — CATPPUCCIN MOCHA
+ * WAYBAR — SHARED LAYOUT
  * Three floating pills
  * ================================================== */
 
-@import "../themes/catppuccin/mocha.css";
+@import "../hypr-local/active-theme/palette.css";
 
 /* ==================================================
  * GLOBAL TYPOGRAPHY

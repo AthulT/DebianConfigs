@@ -1,0 +1,6 @@
+@import "mocha-display.rasi"
+
+window { width: 420px; }
+listview { lines: 3; }
+element { children: [element-text]; }
+inputbar { children: [prompt]; }

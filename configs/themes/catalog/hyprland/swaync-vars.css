@@ -1,0 +1,39 @@
+:root {
+    --cc-bg: #181818;
+    --noti-border-color: #353535;
+
+    --noti-bg: 39, 39, 39;
+    --noti-bg-alpha: 1;
+
+    --noti-bg-darker: #202020;
+    --noti-bg-hover: #353535;
+    --noti-bg-focus: #454545;
+
+    --noti-close-bg: #353535;
+    --noti-close-bg-hover: #ff7777;
+
+    --text-color: #dadada;
+    --text-color-disabled: #707070;
+    --bg-selected: #00ccaa;
+
+    --border-radius: 12px;
+    --border: 1px solid #353535;
+
+    --notification-icon-size: 48px;
+    --notification-group-icon-size: 24px;
+
+    --font-size-body: 13px;
+    --font-size-summary: 14px;
+
+    --notification-shadow: 0 2px 6px
+        rgba(16, 16, 16, 0.35);
+
+    /* Alternative: translucent notification centre */
+    /* --cc-bg: rgba(30, 30, 46, 0.90); */
+
+    /* Alternative: translucent notifications */
+    /* --noti-bg-alpha: 0.90; */
+
+    /* Alternative: square corners */
+    /* --border-radius: 0px; */
+}

@@ -28,6 +28,8 @@ suites=(
     test-stow-migration
     test-centre-panel
     test-workspaces
+    test-themes
+    test-optional-themes
     test-display-menu
     test-audio-routing
     test-lid-session

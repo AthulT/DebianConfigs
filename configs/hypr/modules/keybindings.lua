@@ -25,6 +25,12 @@ hl.bind(
     hl.dsp.exec_cmd(menu)
 )
 
+-- Theme picker (no Waybar module).
+hl.bind(
+    mainMod .. " + CTRL + T",
+    hl.dsp.exec_cmd("~/.config/hypr/scripts/debian-theme menu")
+)
+
 -- File manager
 hl.bind(
     mainMod .. " + SHIFT + D",

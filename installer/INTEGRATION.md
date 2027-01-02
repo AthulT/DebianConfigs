@@ -113,3 +113,16 @@ validation before deploying.
 ## Backup housekeeping
 
 See [the backup cleanup guide](../docs/HYPRLAND.md#local-backup-cleanup).
+
+## Theme preference
+
+Configuration modes validate the bundled catalogue, choose a profile only
+when needed, and provision local preference links and the user command.
+The preference is restored if the installer transaction fails; the fixed
+backup manifest schema remains unchanged. Manual rollback preserves the
+preference. Optional GTK/Firefox links are not installed automatically.
+Fresh greetd
+provisioning follows the selected desktop palette, and explicit sudo-backed
+updates are separate from the user configuration transaction. Existing login
+managers are not modified. See
+[docs/THEMES.md](../docs/THEMES.md).

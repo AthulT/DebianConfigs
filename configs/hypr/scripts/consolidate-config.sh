@@ -40,6 +40,8 @@ MODULES=(
     modules/displays.lua
     themes/init.lua
     themes/mocha.lua
+    themes/dune.lua
+    themes/hyprland.lua
 )
 
 # Alternative themes can be added when installed:

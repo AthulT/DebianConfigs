@@ -38,17 +38,36 @@ belonging to i3 or Sway are modified. F12 opens the power menu; available
 actions depend on the existing system authorization policy.
 
 The greeter runs on Debian's default tty7 as the package account `_greetd`.
-The centred login box and date/time use a Mocha-inspired ANSI palette.
+The centred login box and date/time use an ANSI palette corresponding to the
+chosen desktop theme (Mocha, Dune or Hyprland).
 Actual colours depend on the Linux console. It cannot display the Dune image;
 the image remains the desktop and lock-screen wallpaper. Password characters
 are hidden, and no autologin, passwordless sudo or new Polkit rule is added.
 
 Canonical template: [greetd/config.toml](greetd/config.toml).
 Installed configuration: `/etc/greetd/config.toml` (root-owned, mode 0644).
-The installer provisions it once; later updates preserve all existing
-display-manager configurations. To change it deliberately, review the
-template and use `sudoedit /etc/greetd/config.toml`, then reboot when appropriate.
-Do not stow or symlink a root service's configuration into a user-owned repo.
+The installer provisions it once from the selected profile; later updates
+preserve all existing display-manager configurations. On a fresh managed
+installation it also installs the root-owned 0755 helper
+`/usr/local/libexec/debianconfigs-tuigreet-theme` from [greetd/theme.py](greetd/theme.py).
+Only an explicit terminal command updates the system-wide palette:
+
+```bash
+debian-theme dune --greeter
+debian-theme greeter
+# If you want only a specific greeter palette, independent of the user desktop:
+sudo /usr/local/libexec/debianconfigs-tuigreet-theme apply mocha
+```
+
+The helper validates the selected display manager and exact recognized
+tuigreet command, refuses custom commands or untrusted file types and
+atomically changes only the ANSI palette. It retains the original Debian
+conffile backup. There is no service restart; reboot when appropriate.
+Older managed greetd installations without the installed helper are preserved
+rather than automatically adopting it. The root-owned helper is installed
+as a copy, not a live symlink. Future updates to it require separate, explicit
+privileged review; a Git pull alone never changes the installed system helper. LightDM is never changed.
+Do not stow or symlink root service files into a user-owned repo.
 
 ## Fresh installation and verification
 

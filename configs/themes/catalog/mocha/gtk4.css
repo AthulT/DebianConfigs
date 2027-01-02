@@ -1,0 +1,33 @@
+/* Optional user-level GTK4 / modern libadwaita colours — mocha.
+   The user preference has higher priority than packaged app themes. */
+:root {
+  --accent-bg-color: #cba6f7;
+  --accent-fg-color: #11111b;
+  --accent-color: #cba6f7;
+  --window-bg-color: #1e1e2e;
+  --window-fg-color: #cdd6f4;
+  --view-bg-color: #313244;
+  --view-fg-color: #cdd6f4;
+  --headerbar-bg-color: #313244;
+  --headerbar-fg-color: #cdd6f4;
+  --headerbar-border-color: #45475a;
+  --headerbar-backdrop-color: #1e1e2e;
+  --card-bg-color: #313244;
+  --card-fg-color: #cdd6f4;
+  --popover-bg-color: #313244;
+  --popover-fg-color: #cdd6f4;
+  --dialog-bg-color: #1e1e2e;
+  --dialog-fg-color: #cdd6f4;
+  --sidebar-bg-color: #313244;
+  --sidebar-fg-color: #cdd6f4;
+  --error-color: #f38ba8;
+}
+/* Plain GTK4 applications can also use named colours. */
+@define-color theme_bg_color #1e1e2e;
+@define-color theme_fg_color #cdd6f4;
+@define-color theme_base_color #313244;
+@define-color theme_text_color #cdd6f4;
+@define-color theme_selected_bg_color #cba6f7;
+@define-color theme_selected_fg_color #11111b;
+window.background.csd, dialog.background.csd { background-color: #1e1e2e; color: #cdd6f4; }
+headerbar, .titlebar { background-image: none; background-color: #313244; color: #cdd6f4; }

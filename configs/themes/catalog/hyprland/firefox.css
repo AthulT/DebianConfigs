@@ -1,0 +1,24 @@
+/* Optional Firefox chrome colours — hyprland.
+   Unsupported upstream customization; no layout or web content changes. */
+:root {
+  --toolbar-bgcolor: #272727 !important;
+  --toolbar-color: #dadada !important;
+  --toolbar-field-background-color: #181818 !important;
+  --toolbar-field-color: #dadada !important;
+  --toolbar-field-focus-background-color: #181818 !important;
+  --toolbar-field-focus-color: #dadada !important;
+  --toolbar-field-border-color: #353535 !important;
+  --toolbar-field-focus-border-color: #00ccaa !important;
+  --lwt-accent-color: #181818 !important;
+  --lwt-text-color: #dadada !important;
+  --tab-selected-bgcolor: #272727 !important;
+  --tab-selected-textcolor: #dadada !important;
+  --lwt-tab-line-color: #00ccaa !important;
+  --arrowpanel-background: #272727 !important;
+  --arrowpanel-color: #dadada !important;
+  --arrowpanel-border-color: #353535 !important;
+  --sidebar-background-color: #181818 !important;
+  --sidebar-text-color: #dadada !important;
+}
+#navigator-toolbox { background-color: #181818 !important; color: #dadada !important; }
+#urlbar-background, #searchbar { background-color: #181818 !important; border-color: #353535 !important; }

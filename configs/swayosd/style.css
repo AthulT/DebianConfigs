@@ -1,8 +1,10 @@
-/* Catppuccin Mocha - SwayOSD */
+/* Shared SwayOSD styling */
+
+@import "../hypr-local/active-theme/palette.css";
 
 window#osd {
-    background-color: rgba(30, 30, 46, 0.95);
-    border: 2px solid #cba6f7;
+    background-color: alpha(@base, 0.95);
+    border: 2px solid @mauve;
     border-radius: 999px;
     padding: 12px 20px;
 }
@@ -13,7 +15,7 @@ window#osd #container {
 
 window#osd image,
 window#osd label {
-    color: #cdd6f4;
+    color: @text;
 }
 
 window#osd progressbar {
@@ -23,11 +25,11 @@ window#osd progressbar {
 window#osd trough {
     min-height: 8px;
     border-radius: 999px;
-    background-color: #45475a;
+    background-color: @surface1;
 }
 
 window#osd progress {
     min-height: 8px;
     border-radius: 999px;
-    background-color: #cba6f7;
+    background-color: @mauve;
 }

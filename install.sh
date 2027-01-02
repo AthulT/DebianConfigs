@@ -28,6 +28,7 @@ MODE="full"
 MODE_SELECTED=0
 DRY_RUN=0
 ASSUME_YES=0
+THEME_REQUEST=""
 
 MANAGED_CONFIGS=(
     hypr
@@ -110,6 +111,7 @@ Installation modes:
 General options:
   --dry-run         Preview operations without making changes
   --yes             Skip installation confirmation and APT prompts
+  --theme NAME      mocha, dune or hyprland (default: ask on first interactive install)
   --help            Show this help message
   --version         Show installer version
 
@@ -168,6 +170,13 @@ parse_args()
             --dry-run)
                 DRY_RUN=1
                 ;;
+            --theme)
+                (( $# >= 2 )) || die "Missing theme name."
+                [[ "$2" == mocha || "$2" == dune || "$2" == hyprland ]] || die "Unknown theme: $2"
+                [[ -z "$THEME_REQUEST" ]] || die "Theme specified more than once."
+                THEME_REQUEST="$2"
+                shift
+                ;;
             --yes)
                 ASSUME_YES=1
                 ;;
@@ -186,6 +195,9 @@ parse_args()
 
         shift
     done
+    if [[ -n "$THEME_REQUEST" && ( "$MODE" == packages || "$MODE" == rollback ) ]]; then
+        die "--theme requires a configuration installation mode."
+    fi
 }
 
 # ============================================================
@@ -420,7 +432,7 @@ load_modules()
     local name
     # Keep module loading restricted to the known installer files.
     bootstrap_path "$MODULE_DIR"
-    for name in path-safety preflight repository packages backup rollback hardware stow-layout deploy assets services display-manager power-policy validation; do
+    for name in path-safety preflight repository packages backup rollback hardware stow-layout deploy assets services display-manager power-policy validation themes; do
         [[ -f "$MODULE_DIR/$name.sh" && ! -L "$MODULE_DIR/$name.sh" ]] ||
             die "Installer module missing or invalid: $name.sh"
         source "$MODULE_DIR/$name.sh"
@@ -453,6 +465,7 @@ on_exit()
             set -Eeuo pipefail
             deploy_restore_layout
             rollback_apply "$RECOVERY_SNAPSHOT"
+            if declare -F theme_restore >/dev/null; then theme_restore; fi
             refresh_after_restore
         )
         recovery_status=$?
@@ -487,6 +500,7 @@ install_configuration()
     fi
 
     validation_sources
+    theme_choose
     if (( ! RECOVERY_ARMED )); then
         backup_create installation
         if (( ! DRY_RUN )); then
@@ -498,6 +512,7 @@ install_configuration()
         CURRENT_BACKUP="$RECOVERY_SNAPSHOT"
     fi
 
+    theme_prepare
     hardware_detect
     hardware_write_config
     deploy_configs
@@ -512,6 +527,8 @@ install_configuration()
         log "Dry-run: post-installation comparison deferred."
     else
         validation_installed
+        theme_tool validate
+        THEME_ARMED=0
         RECOVERY_ARMED=0
         log "Verified configuration backup: $RECOVERY_SNAPSHOT"
         log "Log out and back in to apply desktop/session changes."

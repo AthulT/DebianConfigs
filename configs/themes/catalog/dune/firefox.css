@@ -1,0 +1,24 @@
+/* Optional Firefox chrome colours — dune.
+   Unsupported upstream customization; no layout or web content changes. */
+:root {
+  --toolbar-bgcolor: #2f261e !important;
+  --toolbar-color: #e6d8c3 !important;
+  --toolbar-field-background-color: #14110f !important;
+  --toolbar-field-color: #e6d8c3 !important;
+  --toolbar-field-focus-background-color: #14110f !important;
+  --toolbar-field-focus-color: #e6d8c3 !important;
+  --toolbar-field-border-color: #3d3025 !important;
+  --toolbar-field-focus-border-color: #d98c3f !important;
+  --lwt-accent-color: #14110f !important;
+  --lwt-text-color: #e6d8c3 !important;
+  --tab-selected-bgcolor: #2f261e !important;
+  --tab-selected-textcolor: #e6d8c3 !important;
+  --lwt-tab-line-color: #d98c3f !important;
+  --arrowpanel-background: #2f261e !important;
+  --arrowpanel-color: #e6d8c3 !important;
+  --arrowpanel-border-color: #3d3025 !important;
+  --sidebar-background-color: #14110f !important;
+  --sidebar-text-color: #e6d8c3 !important;
+}
+#navigator-toolbox { background-color: #14110f !important; color: #e6d8c3 !important; }
+#urlbar-background, #searchbar { background-color: #14110f !important; border-color: #3d3025 !important; }

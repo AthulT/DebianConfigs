@@ -30,6 +30,9 @@ done
 mkdir -p "$FIXTURE/configs/hypr/scripts" "$FIXTURE/fonts" \
     "$FIXTURE/configs/kitty/Wallpapers" "$FIXTURE/Picutres/Wallpapers"
 
+cp -a "$ROOT/configs/themes/catalog" "$FIXTURE/configs/themes/"
+cp -a "$ROOT/configs/hypr/scripts/debian-theme" "$FIXTURE/configs/hypr/scripts/"
+
 printf 'return {}\n' > "$FIXTURE/configs/hypr/hyprland.lua"
 cp "$FIXTURE/configs/hypr/hyprland.lua" "$FIXTURE/configs/hypr/hyprland.consolidated.lua"
 printf '#!/bin/sh\nexit 0\n' > "$FIXTURE/configs/hypr/scripts/example.sh"
@@ -239,6 +242,16 @@ check_log --configs-only --yes
 after=$(stat -c '%i %Y' "$CONFIG/kitty/kitty.conf" "$DATA/fonts/DebianConfigs" "$LIVE/Pictures/Wallpapers/debian_dune.png")
 [[ "$before" == "$after" ]]
 pass "Repeated configuration deployment is idempotent"
+[[ "$(cat "$CONFIG/hypr-local/active-theme/name")" == mocha ]]
+[[ -L "$LIVE/.local/bin/debian-theme" ]]
+check_log --configs-only --yes --theme dune
+[[ "$(cat "$CONFIG/hypr-local/active-theme/name")" == dune ]]
+check_log --configs-only --yes
+[[ "$(cat "$CONFIG/hypr-local/active-theme/name")" == dune ]]
+FAIL_RELOAD=1 expect_failure --configs-only --yes --theme hyprland
+[[ "$(cat "$CONFIG/hypr-local/active-theme/name")" == dune ]]
+[[ "$(cat "$CONFIG/hypr-local/previous-theme/name")" == mocha ]]
+pass "Theme defaults, explicit selection, preservation and failure recovery"
 
 # Inject an error after a repository layout change; the projection and
 # original live links must be restored without deleting the canonical addition.
@@ -299,6 +312,9 @@ pass "i3 and Sway remain untouched throughout pipeline"
 
 expect_failure --unknown-option
 expect_failure --update --rollback
+expect_failure --theme arbitrary
+expect_failure --theme
+expect_failure --packages-only --theme dune
 pass "Invalid command-line arguments rejected"
 
 printf '\nInstaller orchestration tests passed: %d\n' "$PASSED"

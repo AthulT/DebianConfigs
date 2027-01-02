@@ -1,0 +1,27 @@
+/* dune palette — shared semantic aliases */
+@define-color rosewater #f7efe2;
+@define-color flamingo #f0e4d2;
+@define-color pink #b07c67;
+@define-color mauve #d98c3f;
+@define-color red #d15a3e;
+@define-color maroon #b0432a;
+@define-color peach #e09545;
+@define-color yellow #f0b35e;
+@define-color green #88966e;
+@define-color teal #9c8770;
+@define-color sky #5da2cc;
+@define-color sapphire #3e7fa5;
+@define-color blue #3e7fa5;
+@define-color lavender #f0b35e;
+@define-color text #e6d8c3;
+@define-color subtext1 #d1bfa6;
+@define-color subtext0 #bfa88e;
+@define-color overlay2 #a7947c;
+@define-color overlay1 #9c8770;
+@define-color overlay0 #75685b;
+@define-color surface2 #53402c;
+@define-color surface1 #3d3025;
+@define-color surface0 #2f261e;
+@define-color base #14110f;
+@define-color mantle #1d1814;
+@define-color crust #0b0908;

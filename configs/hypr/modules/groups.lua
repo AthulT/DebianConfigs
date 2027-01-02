@@ -4,6 +4,8 @@
 
 local programs = require("modules.programs")
 local mainMod = programs.mainMod
+local theme = require("themes.init")
+local rgba = theme.rgba
 
 -- Toggle tabbed grouping
 hl.bind(mainMod .. " + W",
@@ -32,16 +34,16 @@ hl.bind(mainMod .. " + G",
 -- hl.bind(mainMod .. " + CTRL + W",
 --     hl.dsp.window.move({ out_of_group = true }))
 -- ==================================================
--- GROUP BAR APPEARANCE - CATPPUCCIN MOCHA
+-- GROUP BAR APPEARANCE - ACTIVE THEME
 -- ==================================================
 
 hl.config({
     group = {
         col = {
-            border_active          = "rgba(cba6f7ee)",
-            border_inactive        = "rgba(45475aaa)",
-            border_locked_active   = "rgba(fab387ee)",
-            border_locked_inactive = "rgba(585b70aa)",
+            border_active          = rgba("mauve", "ee"),
+            border_inactive        = rgba("surface1", "aa"),
+            border_locked_active   = rgba("peach", "ee"),
+            border_locked_inactive = rgba("surface2", "aa"),
 
             -- Alternative: original Hyprland colours
             -- border_active          = "0x66ffff00",
@@ -63,20 +65,20 @@ hl.config({
             render_titles = true,
             text_padding = 8,
 
-            text_color = "rgba(11111bff)",
-            text_color_inactive = "rgba(cdd6f4ff)",
-            text_color_locked_active = "rgba(11111bff)",
-            text_color_locked_inactive = "rgba(cdd6f4ff)",
+            text_color = rgba("crust", "ff"),
+            text_color_inactive = rgba("text", "ff"),
+            text_color_locked_active = rgba("crust", "ff"),
+            text_color_locked_inactive = rgba("text", "ff"),
 
             scrolling = true,
             middle_click_close = true,
             stacked = false,
 
             col = {
-                active          = "rgba(cba6f7ff)",
-                inactive        = "rgba(313244ff)",
-                locked_active   = "rgba(fab387ff)",
-                locked_inactive = "rgba(585b70ff)",
+                active          = rgba("mauve", "ff"),
+                inactive        = rgba("surface0", "ff"),
+                locked_active   = rgba("peach", "ff"),
+                locked_inactive = rgba("surface2", "ff"),
 
                 -- Alternative: original Hyprland colours
                 -- active          = "0x66ffff00",

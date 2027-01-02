@@ -33,7 +33,8 @@ the files installed by Debian packages:
 | `/etc/systemd/logind.conf.d/90-debianconfigs-lid.conf` | Install/update a local logind drop-in: lid closure suspends on battery, AC and when docked. | [lid template](../installer/power/90-debianconfigs-lid.conf) |
 | `/etc/systemd/system/debianconfigs-bluetooth-ready.service` | Install/update and enable a boot-only oneshot; wait for rfkill and BlueZ, power off the default controller if necessary, then clear and verify Bluetooth soft blocks. | [Bluetooth unit](../installer/power/debianconfigs-bluetooth-ready.service) |
 | `/etc/bluetooth/main.conf` | Set only `[Policy] AutoEnable=false`, preserving unrelated settings, comments and supported existing file permissions. | [BlueZ policy transformer](../installer/power/bluez-policy.py) |
-| `/etc/greetd/config.toml` | Fresh login-manager setup only: replace a verified pristine Debian conffile with the native tuigreet configuration (Hyprland default, tty7, no autologin). | [greetd template](../installer/greetd/config.toml) |
+| `/etc/greetd/config.toml` | Fresh login-manager setup: replace a verified pristine Debian conffile with native tuigreet configuration (selected ANSI colours, Hyprland default, tty7, no autologin). Later palette changes require an explicit privileged request. | [greetd template](../installer/greetd/config.toml) |
+| `/usr/local/libexec/debianconfigs-tuigreet-theme` | Fresh managed greetd only: install a root-owned 0755 helper for explicit, validated palette changes. Does not restart services or change the selected manager. | [helper source](../installer/greetd/theme.py) |
 | `/var/cache/tuigreet` | Fresh login-manager setup only: create if absent, mode 0700, owned by the Debian `_greetd` account; preserve an existing directory. | [display-manager module](../installer/display-manager.sh) |
 
 The two power-policy templates and the BlueZ edit are managed by
@@ -193,3 +194,7 @@ enforcement or additional system override is required.
 See [HYPRLAND.md](HYPRLAND.md) for user-facing behavior and scoped recovery
 instructions and [INTEGRATION.md](../installer/INTEGRATION.md) for installer
 transactions and limitations.
+
+Optional GTK/Firefox colours affect only user-owned symlinks when explicitly
+enabled; they do not change system settings, packages, Firefox preferences,
+LightDM or any login service. See [THEMES.md](THEMES.md).

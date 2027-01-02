@@ -1,0 +1,420 @@
+#!/usr/bin/env python3
+"""Select a versioned visual profile with a single untracked local symlink."""
+import argparse
+import contextlib
+import fcntl
+import os
+import pathlib
+import re
+import signal
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+
+NAMES = ("mocha", "dune", "hyprland")
+LABELS = {"mocha": "Catppuccin Mocha", "dune": "Dune Sandstorm",
+          "hyprland": "Hyprland default-inspired"}
+SCRIPT = pathlib.Path(__file__).resolve()
+CATALOG = SCRIPT.parents[2] / "themes/catalog"
+HOME = pathlib.Path.home()
+CONFIG = pathlib.Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
+STATE = pathlib.Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state") / "debianconfigs"
+ACTIVE = CONFIG / "hypr-local/active-theme"
+PREVIOUS = ACTIVE.with_name("previous-theme")
+COMMAND = HOME / ".local/bin/debian-theme"
+GREETER = pathlib.Path("/usr/local/libexec/debianconfigs-tuigreet-theme")
+REQUIRED = ("name", "palette.css", "kitty.conf", "kitty-colors.conf",
+            "rofi-colors.rasi", "swaync-vars.css", "hyprtoolkit.conf", "hyprlock.conf",
+            "gtk3.css", "gtk4.css", "firefox.css")
+
+
+def safe_parent(path):
+    if not path.is_absolute() or ".." in path.parts:
+        raise ValueError(f"Noncanonical path: {path}")
+    for parent in reversed(path.parents):
+        if parent.is_symlink() or (parent.exists() and not parent.is_dir()):
+            raise ValueError(f"Unsafe ancestor: {parent}")
+
+
+def validate(name):
+    if name not in NAMES:
+        raise ValueError(f"Unknown theme: {name}")
+    root = CATALOG / name
+    if root.is_symlink() or not root.is_dir():
+        raise ValueError(f"Missing theme: {root}")
+    for file in REQUIRED:
+        p = root / file
+        if p.is_symlink() or not p.is_file() or not p.read_text().strip():
+            raise ValueError(f"Missing/invalid theme fragment: {p}")
+    if (root / "name").read_text().strip() != name:
+        raise ValueError("Theme name mismatch")
+    palette = dict(re.findall(r"@define-color\s+(\w+)\s+#([0-9a-fA-F]{6});",
+                              (root / "palette.css").read_text()))
+    if not {"base", "text", "mauve", "surface0", "surface1", "red", "crust"} <= palette.keys():
+        raise ValueError("Invalid palette")
+    # Require exactly one native input file for the Dune/Hyprland lock;
+    # ensure every active theme-local source is a regular readable file.
+    lock = (root / "hyprlock.conf").read_text()
+    sources = re.findall(r"^\s*source\s*=\s*(\S+)\s*$", lock, re.M)
+    for source in sources:
+        if "/active-theme/" in source:
+            p = root / source.rsplit("/", 1)[1]
+            if p.is_symlink() or not p.is_file():
+                raise ValueError(f"Invalid lock source: {p}")
+    if name == "dune" and sum("lock-with-" in s or "lock-without-" in s for s in sources) != 1:
+        raise ValueError("Select exactly one Dune lock identity variant")
+    if len([s for s in sources if s.endswith("/input.conf") or s.endswith("/lock-input.conf")]) != 1:
+        raise ValueError("Theme must retain one native password field")
+    return root
+
+
+def selected(path):
+    safe_parent(path)
+    if not path.is_symlink():
+        if path.exists():
+            raise ValueError(f"Refusing to overwrite unmanaged object: {path}")
+        return None
+    target = path.resolve()
+    for name in NAMES:
+        if target == CATALOG / name:
+            validate(name)
+            return name
+    raise ValueError(f"Refusing unmanaged theme link: {path}")
+
+
+def command_check():
+    safe_parent(COMMAND)
+    if COMMAND.is_symlink():
+        if COMMAND.resolve() != SCRIPT:
+            raise ValueError(f"Unmanaged command: {COMMAND}")
+    elif COMMAND.exists():
+        raise ValueError(f"Unmanaged command: {COMMAND}")
+
+
+def replace_link(path, target):
+    safe_parent(path)
+    if target is None:
+        if path.is_symlink():
+            path.unlink()
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".theme-", dir=path.parent) as tmp:
+        link = pathlib.Path(tmp) / "link"
+        link.symlink_to(target)
+        os.replace(link, path)
+
+
+def optional_paths(kind, profile=None):
+    if kind == "gtk":
+        return [(CONFIG / "gtk-3.0/gtk.css", ACTIVE / "gtk3.css"),
+                (CONFIG / "gtk-4.0/gtk.css", ACTIVE / "gtk4.css")]
+    if not profile:
+        raise ValueError("Firefox integration requires --profile with the exact profile directory")
+    p = pathlib.Path(profile).expanduser().absolute()
+    if not p.is_relative_to(HOME) or p == HOME:
+        raise ValueError("Firefox profile must be inside your home directory")
+    safe_parent(p / "prefs.js")
+    if not (p / "prefs.js").is_file() or (p / "prefs.js").is_symlink():
+        raise ValueError("Choose an existing Firefox profile containing prefs.js")
+    return [(p / "chrome/userChrome.css", ACTIVE / "firefox.css")]
+
+
+def optional_state(path, target):
+    safe_parent(path)
+    if path.is_symlink():
+        return "enabled" if path.readlink() == target else "unmanaged"
+    return "unmanaged" if path.exists() else "disabled"
+
+
+def optional_action(kind, operation, profile=None, dry_run=False):
+    paths = optional_paths(kind, profile)
+    def inspect():
+        return [optional_state(path, target) for path, target in paths]
+    states = inspect()
+    if operation == "status":
+        for (path, _), state in zip(paths, states):
+            print(f"{state}: {path}")
+        return
+    if "unmanaged" in states:
+        raise ValueError("Existing user stylesheet is not managed; leaving all files unchanged")
+    if operation == "on" and selected(ACTIVE) is None:
+        raise ValueError("Select a desktop theme before enabling optional integrations")
+    if dry_run:
+        print(f"Would turn {kind} {operation}: " + ", ".join(str(p) for p, _ in paths))
+        return
+    with lock():
+        states = inspect()
+        if "unmanaged" in states:
+            raise ValueError("Existing user stylesheet is not managed")
+        if operation == "on" and selected(ACTIVE) is None:
+            raise ValueError("Select a desktop theme first")
+        changed = []
+        try:
+            for (path, target), state in zip(paths, states):
+                if (operation == "on") == (state == "enabled"):
+                    continue
+                replace_link(path, target if operation == "on" else None)
+                changed.append((path, target, state))
+        except BaseException:
+            for path, target, state in reversed(changed):
+                replace_link(path, target if state == "enabled" else None)
+            raise
+    print(f"{kind} integration {'enabled' if operation == 'on' else 'disabled'}.")
+    print("Restart affected applications. This preference may affect other desktop sessions.")
+    if kind == "firefox" and operation == "on":
+        print("Enable toolkit.legacyUserProfileCustomizations.stylesheets in about:config, then restart Firefox.")
+
+
+def greeter_check():
+    # No sudo on ordinary desktop switches, or when LightDM is selected.
+    safe_parent(GREETER)
+    if not GREETER.is_file() or GREETER.is_symlink():
+        raise ValueError("Managed tuigreet helper not installed; existing login managers are left untouched")
+    for parent in GREETER.parents:
+        mode = parent.stat()
+        if mode.st_uid != 0 or mode.st_mode & (stat.S_IWGRP | stat.S_IWOTH):
+            raise ValueError(f"Unsafe system helper ancestor: {parent}")
+    st = GREETER.stat()
+    if st.st_uid != 0 or st.st_mode & (stat.S_IWGRP | stat.S_IWOTH) or not os.access(GREETER, os.X_OK):
+        raise ValueError("Unsafe system greeter helper")
+
+
+def greeter_apply(name, dry_run=False):
+    greeter_check()
+    if dry_run:
+        print(f"Would request explicit system-wide tuigreet theme: {name}; no restart.")
+        return
+    # The helper is installed root-owned by the fresh installer, not run from
+    # a user-writable repository. It independently verifies selected manager.
+    subprocess.run(["/usr/bin/sudo", str(GREETER), "apply", name], check=True)
+
+
+@contextlib.contextmanager
+def lock(installer=False):
+    if installer:
+        # install.sh already holds this same lock for its whole transaction.
+        # Refuse the internal bypass unless the installer passed its descriptor.
+        actual = os.fstat(9)
+        expected = (STATE / "install.lock").stat()
+        if (actual.st_dev, actual.st_ino) != (expected.st_dev, expected.st_ino):
+            raise ValueError("Installer lock descriptor does not match")
+        yield
+        return
+    target = STATE / "install.lock"
+    safe_parent(target)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(target, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, "w") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield
+
+
+def run(*args):
+    return subprocess.run(args, check=True, text=True, capture_output=True, timeout=15).stdout.strip()
+
+
+def session_pids(name):
+    """Only touch processes belonging to this Hyprland instance, never i3."""
+    signature = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", "")
+    if not signature:
+        return []
+    result = []
+    for p in pathlib.Path("/proc").iterdir():
+        if not p.name.isdigit():
+            continue
+        try:
+            if p.stat().st_uid != os.getuid() or (p / "comm").read_text().strip() != name:
+                continue
+            env = (p / "environ").read_bytes().split(b"\0")
+            if ("HYPRLAND_INSTANCE_SIGNATURE=" + signature).encode() in env:
+                result.append(int(p.name))
+        except (OSError, PermissionError):
+            pass
+    return result
+
+
+def signal_pids(pids, sig):
+    for pid in pids:
+        try:
+            os.kill(pid, sig)
+        except ProcessLookupError:
+            pass
+
+
+def live_session():
+    return bool(os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and os.environ.get("WAYLAND_DISPLAY"))
+
+
+def ensure_unlocked():
+    if run("hyprctl", "locked").lower() not in ("no", "false", "0", "unlocked"):
+        raise RuntimeError("Theme switching is refused while the compositor is locked")
+
+
+def reload_apps(osd_required=False):
+    # Keep the actual locker, terminal processes and all desktop services alive.
+    run("hyprctl", "reload")
+    if run("hyprctl", "configerrors"):
+        raise RuntimeError("Hyprland reported configuration errors")
+    signal_pids(session_pids("kitty"), signal.SIGUSR1)
+    signal_pids(session_pids("waybar"), signal.SIGUSR2)
+    if session_pids("swaync"):
+        run("swaync-client", "--reload-css")
+    # Hyprlauncher is a daemon; let it reopen with the active toolkit palette.
+    signal_pids(session_pids("hyprlauncher"), signal.SIGTERM)
+    osd = session_pids("swayosd-server")
+    if osd:
+        signal_pids(osd, signal.SIGTERM)
+        for _ in range(20):
+            if not session_pids("swayosd-server"):
+                break
+            time.sleep(.1)
+        else:
+            raise RuntimeError("SwayOSD did not stop for stylesheet refresh")
+    if osd or osd_required:
+        subprocess.Popen(["swayosd-server"], stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+        for _ in range(30):
+            if session_pids("swayosd-server"):
+                break
+            time.sleep(.1)
+        else:
+            raise RuntimeError("SwayOSD did not restart")
+
+
+def change(name, *, provision=False, no_reload=False, dry_run=False, installer=False):
+    root = validate(name)
+    current, previous = selected(ACTIVE), selected(PREVIOUS)
+    if provision:
+        command_check()
+    if dry_run:
+        print(f"Would select {LABELS[name]} (currently {current or 'uninitialized'}).")
+        return
+    with lock(installer):
+        current, previous = selected(ACTIVE), selected(PREVIOUS)
+        if provision:
+            command_check()
+        live = live_session() and not no_reload
+        if live:
+            ensure_unlocked()
+        old_command = COMMAND.is_symlink() if provision else False
+        osd_required = bool(session_pids("swayosd-server")) if live else False
+        try:
+            if current != name:
+                if current is not None:
+                    replace_link(PREVIOUS, CATALOG / current)
+                replace_link(ACTIVE, root)
+            if provision and not old_command:
+                replace_link(COMMAND, SCRIPT)
+            if live:
+                reload_apps(osd_required)
+        except BaseException:
+            replace_link(ACTIVE, CATALOG / current if current else None)
+            replace_link(PREVIOUS, CATALOG / previous if previous else None)
+            if provision and not old_command:
+                replace_link(COMMAND, None)
+            if live and current:
+                try:
+                    reload_apps(osd_required)
+                except Exception as exc:
+                    print(f"Previous theme restored on disk; reload manually: {exc}", file=sys.stderr)
+            raise
+    print(f"Active theme: {LABELS[name]}")
+    if not live:
+        print("Appearance will be used at next login; no running desktop was changed.")
+    else:
+        print("Reload requested; visual changes in each application should be checked.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=(*NAMES, "list", "status", "menu", "toggle", "previous", "validate",
+                             "gtk-on", "gtk-off", "gtk-status",
+                             "firefox-on", "firefox-off", "firefox-status", "greeter"))
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--no-reload", action="store_true", help="Select for the next login")
+    parser.add_argument("--provision", action="store_true", help="Install the user command link")
+    parser.add_argument("--installer", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--profile", help="Exact existing Firefox profile directory")
+    parser.add_argument("--greeter", action="store_true", help="Also apply the selected system-wide tuigreet colours (sudo)")
+    args = parser.parse_args()
+    if os.geteuid() == 0:
+        raise ValueError("Run as the desktop user, not root")
+    action = args.action
+    if args.installer and not args.no_reload:
+        raise ValueError("Installer selection must defer desktop reload")
+    if action.startswith(("gtk-", "firefox-")):
+        if args.provision or args.installer or args.greeter or args.no_reload:
+            raise ValueError("Invalid options for an optional integration")
+        kind, operation = action.split("-", 1)
+        if kind == "gtk" and args.profile:
+            raise ValueError("--profile applies only to Firefox")
+        optional_action(kind, operation, args.profile, args.dry_run)
+        return
+    if args.profile:
+        raise ValueError("--profile applies only to Firefox")
+    if args.greeter and (action not in NAMES or args.installer or args.provision):
+        raise ValueError("--greeter requires an explicit theme name; it is never automatic")
+    if action == "greeter":
+        if args.installer or args.provision or args.no_reload:
+            raise ValueError("Invalid greeter options")
+        current = selected(ACTIVE)
+        if current is None:
+            raise ValueError("No desktop theme selected")
+        greeter_apply(current, args.dry_run)
+        return
+    if args.greeter:
+        greeter_check()
+    if action == "validate":
+        for name in NAMES:
+            validate(name)
+        command_check()
+        selected(ACTIVE)
+        selected(PREVIOUS)
+        print("PASS: All theme profiles and managed theme paths validated")
+        return
+    if action == "list":
+        for name in NAMES:
+            print(f"{name:10} {LABELS[name]}")
+        return
+    current = selected(ACTIVE)
+    if action == "status":
+        print(current or "mocha (not initialized)")
+        return
+    if action == "menu":
+        if args.dry_run:
+            print("Would open the Rofi theme selector")
+            return
+        ensure_unlocked()
+        labels = [LABELS[n] + (" (active)" if n == current else "") for n in NAMES]
+        r = subprocess.run(["rofi", "-dmenu", "-no-custom", "-i", "-p", "Desktop theme",
+                            "-theme", str(CONFIG / "rofi/themes/theme-selector.rasi")],
+                           input="\n".join(labels) + "\n", text=True, capture_output=True)
+        if r.returncode != 0:
+            return
+        if r.stdout.strip() not in labels:
+            raise ValueError("Invalid menu choice")
+        action = NAMES[labels.index(r.stdout.strip())]
+    elif action == "toggle":
+        action = NAMES[(NAMES.index(current or "mocha") + 1) % len(NAMES)]
+    elif action == "previous":
+        action = selected(PREVIOUS)
+        if action is None:
+            raise ValueError("No previous theme")
+    change(action, provision=args.provision, no_reload=args.no_reload,
+           dry_run=args.dry_run, installer=args.installer)
+    if args.greeter:
+        try:
+            greeter_apply(action, args.dry_run)
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            raise RuntimeError(f"Desktop selection completed; separate greeter update not confirmed: {exc}") from exc
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+        print(f"Theme switch failed: {exc}", file=sys.stderr)
+        sys.exit(1)

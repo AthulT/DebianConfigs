@@ -5,7 +5,7 @@ vt = 7
 
 [default_session]
 user = "_greetd"
-# ANSI approximation of Catppuccin Mocha for the Linux virtual console.
+# ANSI approximation of the selected desktop theme for the Linux virtual console.
 # F3 selects installed sessions; F12 accesses power options.
 # Passwords are hidden (no --asterisks); no autologin.
 command = "/usr/bin/tuigreet --cmd /usr/bin/start-hyprland --time --time-format '%A, %d %B %Y  %H:%M' --greeting 'Welcome to Debian' --width 60 --container-padding 2 --prompt-padding 1 --remember --remember-user-session --theme 'border=magenta;text=white;time=cyan;container=black;title=magenta;greet=white;prompt=cyan;input=white;action=cyan;button=yellow'"

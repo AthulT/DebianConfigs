@@ -1,46 +1,8 @@
 /* ==================================================
-   CATPPUCCIN MOCHA — SWAYNC
+   SHARED SWAYNC STYLING
    ================================================== */
 
-:root {
-    --cc-bg: #1e1e2e;
-    --noti-border-color: #45475a;
-
-    --noti-bg: 49, 50, 68;
-    --noti-bg-alpha: 1;
-
-    --noti-bg-darker: #181825;
-    --noti-bg-hover: #45475a;
-    --noti-bg-focus: #585b70;
-
-    --noti-close-bg: #45475a;
-    --noti-close-bg-hover: #f38ba8;
-
-    --text-color: #cdd6f4;
-    --text-color-disabled: #6c7086;
-    --bg-selected: #cba6f7;
-
-    --border-radius: 12px;
-    --border: 1px solid #45475a;
-
-    --notification-icon-size: 48px;
-    --notification-group-icon-size: 24px;
-
-    --font-size-body: 13px;
-    --font-size-summary: 14px;
-
-    --notification-shadow: 0 2px 6px
-        rgba(17, 17, 27, 0.35);
-
-    /* Alternative: translucent notification centre */
-    /* --cc-bg: rgba(30, 30, 46, 0.90); */
-
-    /* Alternative: translucent notifications */
-    /* --noti-bg-alpha: 0.90; */
-
-    /* Alternative: square corners */
-    /* --border-radius: 0px; */
-}
+/* Theme-specific :root variables are imported by style.css. */
 
 /* ==================================================
    TYPOGRAPHY

@@ -6,6 +6,7 @@ DM_ETC=/etc
 DM_SHARE=/usr/share
 DM_BIN=/usr/bin
 DM_CACHE=/var/cache/tuigreet
+DM_HELPER=/usr/local/libexec/debianconfigs-tuigreet-theme
 
 # Return success also when state cannot be determined: preserve conservatively.
 display_manager_present()
@@ -92,7 +93,8 @@ PY
 
 display_manager_configure()
 {
-    local source="$REPO_DIR/installer/greetd/config.toml"
+    local source="${1:-$REPO_DIR/installer/greetd/config.toml}"
+    local helper="$REPO_DIR/installer/greetd/theme.py"
     local dest="$DM_ETC/greetd/config.toml"
     local original="$dest.debianconfigs-original"
     local staging="$dest.debianconfigs-new"
@@ -131,6 +133,15 @@ display_manager_configure()
     path_validate_regular_file "$original"
     path_validate_regular_file "$staging"
     path_validate_directory "$DM_CACHE"
+    path_validate_regular_file "$helper"
+    [[ -f "$helper" ]] || die "Missing greeter theme helper."
+    path_validate_regular_file "$DM_HELPER"
+    if [[ -e "$DM_HELPER" ]]; then
+        cmp -s -- "$helper" "$DM_HELPER" ||
+            die "Existing unmanaged greeter theme helper; not overwriting."
+        [[ "$(stat -c '%u:%g:%a' -- "$DM_HELPER")" == "0:0:755" ]] ||
+            die "Existing greeter theme helper has unsafe ownership or mode."
+    fi
 
     if ! cmp -s -- "$source" "$dest"; then
         # Only replace the pristine Debian conffile installed in this stage.
@@ -148,6 +159,16 @@ display_manager_configure()
         log "Installed tuigreet configuration; original Debian conffile retained: $original"
     else
         log "greetd configuration already matches."
+    fi
+
+    # Install the root-owned helper only for this fresh greetd setup.
+    # Users may explicitly choose system-wide colours without executing
+    # mutable repository code as root or restarting a display manager.
+    if [[ ! -e "$DM_HELPER" ]]; then
+        if [[ ! -d "${DM_HELPER%/*}" ]]; then
+            run sudo install -d -o root -g root -m 755 -- "${DM_HELPER%/*}"
+        fi
+        run sudo install -o root -g root -m 755 -- "$helper" "$DM_HELPER"
     fi
 
     # Cache contains username/session history, not passwords. Do not chmod or
@@ -184,11 +205,24 @@ display_manager_install()
     fi
 
     display_manager_validate_template "$REPO_DIR/installer/greetd/config.toml"
+    local chosen="${THEME_CHOSEN:-${THEME_REQUEST:-mocha}}" rendered
+    # Validate the intended palette before the package install (and in dry-run).
+    # On a minimal bootstrap dry-run, Python may not yet be installed.
+    if command -v python3 >/dev/null 2>&1; then
+        python3 "$REPO_DIR/installer/greetd/theme.py" render "$chosen"             "$REPO_DIR/installer/greetd/config.toml" >/dev/null ||
+            die "Cannot render selected greeter theme."
+    fi
     local PACKAGE_MANIFEST="$REPO_DIR/installer/greetd/packages.txt"
     packages_install reuse-metadata
     if (( DRY_RUN )); then
-        log "Would configure new greetd with tuigreet, Hyprland default and graphical boot. No restart."
+        log "Would configure new greetd with tuigreet ($chosen theme), Hyprland default and graphical boot. No restart."
         return 0
     fi
-    display_manager_configure
+    (
+        rendered=$(mktemp)
+        trap 'rm -f -- "$rendered"' EXIT
+        python3 "$REPO_DIR/installer/greetd/theme.py" render "$chosen"             "$REPO_DIR/installer/greetd/config.toml" > "$rendered" ||
+            die "Cannot render selected greeter theme."
+        display_manager_configure "$rendered"
+    )
 }

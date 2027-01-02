@@ -289,6 +289,8 @@ package.preload["modules.appearance"] = function(...)
 ---- LOOK AND FEEL ----
 -----------------------
 
+local theme = require("themes.init")
+
 -- Refer to https://wiki.hypr.land/configuring/core/config-options/
 hl.config({
     general = {
@@ -298,8 +300,8 @@ hl.config({
         border_size = 2,
 
         col = {
-            active_border   = { colors = {"rgba(cba6f7ee)", "rgba(89b4faee)"}, angle = 45 },
-            inactive_border = "rgba(45475aaa)",
+            active_border   = theme.border,
+            inactive_border = theme.inactive,
         },
 
 -- Default Hyprland theme (alternative)
@@ -317,7 +319,7 @@ hl.config({
     },
 
     decoration = {
-        rounding       = 10,
+        rounding       = theme.rounding,
         rounding_power = 2,
 
         -- Change transparency of focused and unfocused windows
@@ -328,7 +330,7 @@ hl.config({
             enabled      = true,
             range        = 4,
             render_power = 3,
-            color        = 0xee11111b,
+            color        = theme.shadow,
 --color = 0xee11111b, hyprland
         },
 
@@ -610,6 +612,12 @@ hl.bind(
 hl.bind(
     mainMod .. " + Space",
     hl.dsp.exec_cmd(menu)
+)
+
+-- Theme picker (no Waybar module).
+hl.bind(
+    mainMod .. " + CTRL + T",
+    hl.dsp.exec_cmd("~/.config/hypr/scripts/debian-theme menu")
 )
 
 -- File manager
@@ -1602,6 +1610,8 @@ package.preload["modules.groups"] = function(...)
 
 local programs = require("modules.programs")
 local mainMod = programs.mainMod
+local theme = require("themes.init")
+local rgba = theme.rgba
 
 -- Toggle tabbed grouping
 hl.bind(mainMod .. " + W",
@@ -1630,16 +1640,16 @@ hl.bind(mainMod .. " + G",
 -- hl.bind(mainMod .. " + CTRL + W",
 --     hl.dsp.window.move({ out_of_group = true }))
 -- ==================================================
--- GROUP BAR APPEARANCE - CATPPUCCIN MOCHA
+-- GROUP BAR APPEARANCE - ACTIVE THEME
 -- ==================================================
 
 hl.config({
     group = {
         col = {
-            border_active          = "rgba(cba6f7ee)",
-            border_inactive        = "rgba(45475aaa)",
-            border_locked_active   = "rgba(fab387ee)",
-            border_locked_inactive = "rgba(585b70aa)",
+            border_active          = rgba("mauve", "ee"),
+            border_inactive        = rgba("surface1", "aa"),
+            border_locked_active   = rgba("peach", "ee"),
+            border_locked_inactive = rgba("surface2", "aa"),
 
             -- Alternative: original Hyprland colours
             -- border_active          = "0x66ffff00",
@@ -1661,20 +1671,20 @@ hl.config({
             render_titles = true,
             text_padding = 8,
 
-            text_color = "rgba(11111bff)",
-            text_color_inactive = "rgba(cdd6f4ff)",
-            text_color_locked_active = "rgba(11111bff)",
-            text_color_locked_inactive = "rgba(cdd6f4ff)",
+            text_color = rgba("crust", "ff"),
+            text_color_inactive = rgba("text", "ff"),
+            text_color_locked_active = rgba("crust", "ff"),
+            text_color_locked_inactive = rgba("text", "ff"),
 
             scrolling = true,
             middle_click_close = true,
             stacked = false,
 
             col = {
-                active          = "rgba(cba6f7ff)",
-                inactive        = "rgba(313244ff)",
-                locked_active   = "rgba(fab387ff)",
-                locked_inactive = "rgba(585b70ff)",
+                active          = rgba("mauve", "ff"),
+                inactive        = rgba("surface0", "ff"),
+                locked_active   = rgba("peach", "ff"),
+                locked_inactive = rgba("surface2", "ff"),
 
                 -- Alternative: original Hyprland colours
                 -- active          = "0x66ffff00",
@@ -1849,16 +1859,32 @@ end
 -- MODULE: themes/init.lua
 --------------------------------------------------
 package.preload["themes.init"] = function(...)
---------------------------------------------------
--- ACTIVE DESKTOP THEME
---------------------------------------------------
-
-return require("themes.mocha")
-
--- Future alternatives:
--- return require("themes.macchiato")
--- return require("themes.frappe")
--- return require("themes.latte")
+-- Select only an allowlisted palette; missing preference falls back to Mocha.
+local config = os.getenv("XDG_CONFIG_HOME")
+if not config or config == "" then config = os.getenv("HOME") .. "/.config" end
+local file = io.open(config .. "/hypr-local/active-theme/name", "r")
+local name = file and file:read("*l") or "mocha"
+if file then file:close() end
+if name ~= "dune" and name ~= "hyprland" then name = "mocha" end
+local palette = require("themes." .. name)
+local function rgba(key, alpha) return "rgba(" .. palette[key] .. (alpha or "ff") .. ")" end
+local border = {rgba("mauve", "ee"), rgba("blue", "ee")}
+local inactive = rgba("surface1", "aa")
+local rounding = 10
+if name == "dune" then
+    border = {"rgba(d98c3fee)", "rgba(f0b35eee)", "rgba(3e7fa5ee)"}
+    inactive = "rgba(241e19cc)"
+    rounding = 2
+elseif name == "hyprland" then
+    border = {"rgba(33ccffee)", "rgba(00ff99ee)"}
+    inactive = "rgba(595959aa)"
+end
+return {
+    name = name, palette = palette, rgba = rgba,
+    border = { colors = border, angle = 45 },
+    inactive = inactive, rounding = rounding,
+    shadow = tonumber("ee" .. palette.crust, 16),
+}
 
 end
 
@@ -1902,6 +1928,78 @@ return {
     base      = "1e1e2e",
     mantle    = "181825",
     crust     = "11111b",
+}
+
+end
+
+--------------------------------------------------
+-- MODULE: themes/dune.lua
+--------------------------------------------------
+package.preload["themes.dune"] = function(...)
+-- dune colour aliases
+return {
+    rosewater = "f7efe2",
+    flamingo = "f0e4d2",
+    pink = "b07c67",
+    mauve = "d98c3f",
+    red = "d15a3e",
+    maroon = "b0432a",
+    peach = "e09545",
+    yellow = "f0b35e",
+    green = "88966e",
+    teal = "9c8770",
+    sky = "5da2cc",
+    sapphire = "3e7fa5",
+    blue = "3e7fa5",
+    lavender = "f0b35e",
+    text = "e6d8c3",
+    subtext1 = "d1bfa6",
+    subtext0 = "bfa88e",
+    overlay2 = "a7947c",
+    overlay1 = "9c8770",
+    overlay0 = "75685b",
+    surface2 = "53402c",
+    surface1 = "3d3025",
+    surface0 = "2f261e",
+    base = "14110f",
+    mantle = "1d1814",
+    crust = "0b0908",
+}
+
+end
+
+--------------------------------------------------
+-- MODULE: themes/hyprland.lua
+--------------------------------------------------
+package.preload["themes.hyprland"] = function(...)
+-- hyprland colour aliases
+return {
+    rosewater = "ffffff",
+    flamingo = "e0f6f4",
+    pink = "a7e6df",
+    mauve = "00ccaa",
+    red = "ff7777",
+    maroon = "e06060",
+    peach = "ffbb88",
+    yellow = "f2dc85",
+    green = "8be898",
+    teal = "44dec0",
+    sky = "66ddff",
+    sapphire = "3399ee",
+    blue = "66bbff",
+    lavender = "66ddff",
+    text = "dadada",
+    subtext1 = "c4c4c4",
+    subtext0 = "a8a8a8",
+    overlay2 = "999999",
+    overlay1 = "8a8a8a",
+    overlay0 = "707070",
+    surface2 = "454545",
+    surface1 = "353535",
+    surface0 = "272727",
+    base = "181818",
+    mantle = "202020",
+    crust = "101010",
 }
 
 end

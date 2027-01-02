@@ -544,3 +544,9 @@ history or index, restore volatile monitor/audio/radio runtime states or
 roll back unrelated package upgrades. The pre-update diagnostics are for
 manual inspection only. The normal fresh-install pipeline remains separate
 and does not require this patch-migration checkpoint.
+
+## Desktop theme selection
+
+Choose Mocha, Dune or Hyprland during first installation, or switch with
+`debian-theme dune` (Super+Ctrl+T opens the selector). See [THEMES.md](THEMES.md)
+for profiles, lock screen variants, and manual verification.

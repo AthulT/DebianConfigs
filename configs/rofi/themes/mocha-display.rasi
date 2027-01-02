@@ -1,6 +1,8 @@
+@import "~/.config/hypr-local/active-theme/rofi-colors.rasi"
+
 * {
     background-color: transparent;
-    text-color: #cdd6f4;
+    text-color: @text;
     font: "Noto Sans 12";
 }
 
@@ -8,9 +10,9 @@ window {
     location: center;
     anchor: center;
     width: 420px;
-    background-color: #1e1e2e;
+    background-color: @base;
     border: 2px;
-    border-color: #cba6f7;
+    border-color: @mauve;
     border-radius: 16px;
     padding: 18px;
 }
@@ -26,7 +28,7 @@ inputbar {
 }
 
 prompt {
-    text-color: #cba6f7;
+    text-color: @mauve;
     font: "Noto Sans Bold 16";
 }
 
@@ -46,7 +48,7 @@ element {
     spacing: 12px;
     padding: 12px;
     border-radius: 10px;
-    background-color: #313244;
+    background-color: @surface0;
 }
 
 element-icon {
@@ -56,8 +58,8 @@ element-icon {
 }
 
 element selected {
-    background-color: #cba6f7;
-    text-color: #11111b;
+    background-color: @mauve;
+    text-color: @crust;
 }
 
 element-text {

@@ -1,0 +1,14 @@
+* {
+    mauve: #00ccaa;
+    red: #ff7777;
+    green: #8be898;
+    blue: #66bbff;
+    text: #dadada;
+    surface1: #353535;
+    surface0: #272727;
+    base: #181818;
+    mantle: #202020;
+    crust: #101010;
+    subtext: #a8a8a8;
+    surface: #272727;
+}

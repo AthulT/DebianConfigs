@@ -2,6 +2,8 @@
 ---- LOOK AND FEEL ----
 -----------------------
 
+local theme = require("themes.init")
+
 -- Refer to https://wiki.hypr.land/configuring/core/config-options/
 hl.config({
     general = {
@@ -11,8 +13,8 @@ hl.config({
         border_size = 2,
 
         col = {
-            active_border   = { colors = {"rgba(cba6f7ee)", "rgba(89b4faee)"}, angle = 45 },
-            inactive_border = "rgba(45475aaa)",
+            active_border   = theme.border,
+            inactive_border = theme.inactive,
         },
 
 -- Default Hyprland theme (alternative)
@@ -30,7 +32,7 @@ hl.config({
     },
 
     decoration = {
-        rounding       = 10,
+        rounding       = theme.rounding,
         rounding_power = 2,
 
         -- Change transparency of focused and unfocused windows
@@ -41,7 +43,7 @@ hl.config({
             enabled      = true,
             range        = 4,
             render_power = 3,
-            color        = 0xee11111b,
+            color        = theme.shadow,
 --color = 0xee11111b, hyprland
         },
 
