@@ -27,7 +27,7 @@ for theme in dune hyprland mocha; do
 local expected = arg[1]
 local theme = require("themes.init")
 assert(theme.name == expected)
-assert(theme.rounding == (expected == "dune" and 2 or 10))
+assert(theme.rounding == 10)
 assert(#theme.border.colors >= 2)
 LUA
     (cd "$ROOT/configs/hypr"; lua5.4 "$TMP/check.lua" "$theme")

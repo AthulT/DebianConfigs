@@ -13,7 +13,7 @@ local rounding = 10
 if name == "dune" then
     border = {"rgba(d98c3fee)", "rgba(f0b35eee)", "rgba(3e7fa5ee)"}
     inactive = "rgba(241e19cc)"
-    rounding = 2
+    -- rounding = 2 -- Alternative: sharper Dune corners
 elseif name == "hyprland" then
     border = {"rgba(33ccffee)", "rgba(00ff99ee)"}
     inactive = "rgba(595959aa)"

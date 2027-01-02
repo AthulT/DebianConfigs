@@ -7,7 +7,7 @@ execute any external installer, hooks, theme downloads or package changes.
 | Profile | Window border | Corners | Terminal font |
 | --- | --- | --- | --- |
 | `mocha` | Mauve/blue | 10 px | FiraCode Nerd Font, existing GitHub Dark Dimmed palette |
-| `dune` | Amber/gold/blue | 2 px | Courier Prime, Nerd Font symbols fallback |
+| `dune` | Amber/gold/blue | 10 px | Courier Prime, Nerd Font symbols fallback |
 | `hyprland` | Cyan/green | 10 px | FiraCode Nerd Font, neutral dark palette |
 
 The Hyprland profile is inspired by the stock compositor border, not a reset
