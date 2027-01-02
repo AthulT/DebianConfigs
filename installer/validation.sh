@@ -16,10 +16,15 @@ validation_config_tree()
     local root="$1" path name
     for path in hypr/hyprland.lua hypr/hyprland.consolidated.lua \
                 waybar/config.jsonc waybar/style.css kitty/kitty.conf \
-                swaync/config.json swaync/style.css; do
+                swaync/config.json swaync/style.css \
+                hypr/scripts/config-centre.py hypr/scripts/check-hyprland.lua \
+                hypr/scripts/check-rasi.py rofi/themes/config-centre.rasi; do
         [[ -f "$root/$path" && -r "$root/$path" ]] ||
             die "Required configuration missing: $root/$path"
     done
+
+    [[ -x "$root/hypr/scripts/config-centre.py" ]] ||
+        die "Configuration centre is not executable."
 
     while IFS= read -r -d '' path; do
         luac5.4 -p "$path" || die "Invalid Lua: $path"

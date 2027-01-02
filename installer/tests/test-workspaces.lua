@@ -3,6 +3,14 @@ local root = assert(arg[1], "repository root required")
 package.path = root .. "/configs/hypr/?.lua;" .. package.path
 local policy = require("modules.workspace_policy")
 local passes = 0
+local runtime = assert(arg[2], "isolated runtime directory required")
+local signature = "test-instance"
+local real_getenv = os.getenv
+os.getenv = function(key)
+    if key == "XDG_RUNTIME_DIR" then return runtime end
+    if key == "HYPRLAND_INSTANCE_SIGNATURE" then return signature end
+    return real_getenv(key)
+end
 
 local function eq(actual, expected, message)
     assert(actual == expected, (message or "comparison") ..
@@ -84,7 +92,7 @@ pass("local numeric cycling wraps, skips empty/unmanaged; replacement honours lo
 -- creation, async events, and initially absent/temporarily disabled outputs.
 local events, bindings, timers, registered, moves = {}, {}, {}, {}, {}
 local mons, spaces, windows, focused, active_window = {}, {}, {}, nil, nil
-local refreshes = 0
+local refreshes, window_queries, expired_rearm_attempts = 0, 0, 0
 local function emit(event, ...)
     for _, cb in ipairs(events[event] or {}) do cb(...) end
 end
@@ -146,7 +154,7 @@ hl = {
     get_monitor=function(name) return mons[name] end,
     get_workspace=function(id) return spaces[id] end,
     get_workspaces=function() return list(spaces) end,
-    get_windows=function() return list(windows) end,
+    get_windows=function() window_queries=window_queries+1; return list(windows) end,
     get_active_monitor=function() return focused end,
     get_active_workspace=function() return focused and focused.active_workspace end,
     get_active_window=function() return active_window end,
@@ -161,7 +169,15 @@ hl = {
     exec_scheduled_prop_refresh_immediately=function() refreshes=refreshes+1 end,
     timer=function(cb,opts)
         local t={cb=cb,enabled=true,timeout=opts.timeout,type=opts.type}
-        function t:set_enabled(value) self.enabled=value end
+        function t:set_enabled(value)
+            -- Match Athul's live Hyprland 0.57.2 probe: fired one-shots
+            -- stay retired even if set_timeout / set_enabled(true) succeeds.
+            if value and self.expired then
+                expired_rearm_attempts=expired_rearm_attempts+1
+                return
+            end
+            self.enabled=value
+        end
         function t:set_timeout(value) self.timeout=value end
         table.insert(timers,t); return t
     end,
@@ -193,11 +209,11 @@ hl = {
     end,
 }
 local function flush()
-    for _=1,10 do
+    for _=1,30 do
         local ran=false
         for _, timer in ipairs(timers) do
             if timer.enabled and timer.type ~= "repeat" then
-                timer.enabled=false; timer.cb(); ran=true
+                timer.enabled=false; timer.expired=true; timer.cb(); ran=true
             end
         end
         if not ran then return end
@@ -218,6 +234,28 @@ local function assert_assignments()
     end
 end
 
+local function open_on(ws, address)
+    ws.windows=ws.windows+1; ws.is_empty=false
+    local w=window_for(ws,address)
+    if focused.active_workspace==ws then active_window=w end
+    emit("window.open",w)
+    return w
+end
+local function unmap(w)
+    local ws=w.workspace
+    ws.windows=ws.windows-1; ws.is_empty=ws.windows==0
+    if ws.last_window==w then ws.last_window=nil end
+    if active_window==w then active_window=nil end
+    w.mapped=false
+end
+local function destroy(w)
+    emit("window.destroy",w)
+    windows[w.address]=nil
+end
+local function close(w)
+    emit("window.close",w); unmap(w); destroy(w)
+end
+
 package.loaded["modules.programs"]={mainMod="SUPER"}
 package.loaded["modules.hardware"]={get=function(_,default) return default end}
 local laptop=create_monitor("eDP-1",0)
@@ -230,6 +268,30 @@ flush()
 assert_assignments()
 eq(#registered,10); eq(refreshes,1)
 pass("single-monitor startup binds all ten non-persistent workspaces")
+
+-- Replay the supplied live trace exactly: single enabled laptop, occupied
+-- WS1, WS2 and WS4; focus 4 -> 6 and the observed counts 0,1,2,1,0.
+-- No usable window.open/close/destroy/move callbacks at all: only live
+-- samples from the existing topology watchdog can recover WS4.
+local source4=define_ws(4,laptop.name,1)
+local prior4=window_for(source4,"trace-terminal")
+focus(laptop.name,source4); tick()
+press("6"); tick()
+local trace6=spaces[6]
+eq(laptop.active_workspace.id,6,"intentional empty WS6")
+local trace1=window_for(trace6,"trace-nemo1")
+trace6.windows=1; trace6.is_empty=false; tick()
+local trace2=window_for(trace6,"trace-nemo2")
+trace6.windows=2; tick()
+unmap(trace1); windows[trace1.address]=nil; tick()
+eq(laptop.active_workspace.id,6,"one Nemo still open")
+unmap(trace2); windows[trace2.address]=nil; tick()
+eq(laptop.active_workspace.id,4,"live trace must return to WS4, not WS1/2")
+assert(debianconfigs_workspace_status():find("last=return requested:6->4",1,true))
+pass("uploaded single-monitor WS4 -> WS6 occupancy trace returns exactly to WS4 without close or open callbacks")
+-- Restore the common fixture for subsequent docking tests.
+windows[prior4.address]=nil; spaces[4]=nil; spaces[6]=nil
+focus(laptop.name,w2.workspace); tick()
 
 -- Exact monitor/workspace arrangement from Athul's submitted JSON.
 local dp=create_monitor("DP-1",1600)
@@ -267,15 +329,165 @@ emit("workspace.created",app); emit("window.open",w8); flush()
 eq(w8.workspace.monitor.name,dp.name)
 pass("application assignment to a newly created workspace inherits monitor binding")
 
--- Close on an otherwise occupied monitor; do not jump to the other monitor.
-focus(dp.name,app); emit("window.open",w8)
-app.windows=0; app.is_empty=true; app.last_window=nil; w8.mapped=false
-active_window=nil; emit("window.destroy"); flush()
-eq(focused.name,dp.name)
-assert(dp.active_workspace.id==9 or dp.active_workspace.id==10)
-press("6"); emit("window.destroy"); flush()
+-- Close the last of multiple Nemo windows on ws6. Include the documented
+-- event order, delayed unmap and reconciliation. History must honour the
+-- exact previous occupied workspace (10, not the lowest workspace 9).
+press("9"); press("0"); press("6")
+local six=spaces[6]
+local first=open_on(six,"nemo1")
+local second=open_on(six,"nemo2")
+close(first); flush(); tick()
+eq(dp.active_workspace.id,6,"non-final close must stay")
+-- Introduce delayed unmap, occupancy updates and topology debounce together.
+emit("window.close",second)
+tick()
+eq(dp.active_workspace.id,6,"not yet unmapped")
+unmap(second)
+emit("workspace.active",six); emit("monitor.layout_changed")
+destroy(second); flush(); tick()
+eq(focused.name,dp.name); eq(dp.active_workspace.id,10)
+pass("last of multiple Nemo windows returns to exact prior occupied workspace despite delayed unmap and reconciliation")
+
+-- Reproduce the reported first-success-only failure, with no watchdog tick
+-- to conceal a dead one-shot. Every close must use a fresh working handle.
+for attempt=1,5 do
+    press("6")
+    local w=open_on(six,"repeat-close-"..attempt)
+    close(w); flush()
+    eq(dp.active_workspace.id,10,"event-only close cycle "..attempt)
+end
+eq(expired_rearm_attempts,0,"no expired timer rearmed")
+pass("five successive final closes return without the watchdog or rearming expired timers")
+
+-- A pending close check may fire before unmap; the later destroy event
+-- must be able to schedule another fresh check, without periodic help.
+press("6")
+local late=open_on(six,"late-unmap")
+emit("window.close",late); flush()
 eq(dp.active_workspace.id,6)
-pass("return-on-close is monitor-local and intentionally empty selection is retained")
+unmap(late); destroy(late); flush()
+eq(dp.active_workspace.id,10)
+pass("destroy after an expired close check schedules a fresh one-shot")
+
+-- A background window disappearing never causes a focus jump from an
+-- intentionally empty workspace. Closing the final window on another
+-- monitor must not steal focus or change the current workspace.
+press("6")
+close(w8); flush(); tick(); eq(dp.active_workspace.id,6)
+local primary_temp=define_ws(4,laptop.name,0)
+local background=open_on(primary_temp,"background")
+close(background); flush(); tick(); eq(focused.name,dp.name); eq(dp.active_workspace.id,6)
+pass("background/nonfocused window closes and intentionally empty workspace do not steal focus")
+
+-- Close, navigate away then back before destruction, and respect the user's
+-- deliberate empty workspace selection. A subsequent genuine final close
+-- must still return normally (empty history entries are skipped).
+local delayed=open_on(six,"delayed")
+emit("window.close",delayed); unmap(delayed)
+press("9"); press("6"); destroy(delayed); flush(); tick()
+eq(dp.active_workspace.id,6)
+local later=open_on(six,"later")
+close(later); flush(); tick(); eq(dp.active_workspace.id,9)
+pass("manual navigation cancels pending automatic return; later real close resumes normal behaviour")
+
+-- Closing two windows in a burst before the next timer tick. Opening a
+-- replacement window meanwhile prevents return until the workspace is
+-- actually empty again.
+press("0"); press("6")
+local burst1=open_on(six,"burst1"); local burst2=open_on(six,"burst2")
+close(burst1); close(burst2); flush(); tick(); eq(dp.active_workspace.id,10)
+press("6")
+local old=open_on(six,"old"); emit("window.close",old); unmap(old)
+local new=open_on(six,"new"); destroy(old); flush(); tick(); eq(dp.active_workspace.id,6)
+close(new); flush(); tick(); eq(dp.active_workspace.id,10)
+pass("rapid close bursts and replacement windows behave correctly")
+
+-- A closing animation can report empty while its mapped object remains
+-- temporarily on the original workspace. Do not consume the edge until
+-- live window state settles, even if close/destroy arguments are unusable.
+press("6")
+local anim=open_on(six,"animation")
+emit("window.close",nil)
+six.windows=0; six.is_empty=true; tick()
+eq(dp.active_workspace.id,6,"waiting for closing animation")
+-- A transient nil active workspace must not erase the sampled occupancy.
+dp.active_workspace=nil; tick(); dp.active_workspace=six
+anim.mapped=false; six.last_window=nil; active_window=nil
+emit("window.destroy",nil); windows[anim.address]=nil; tick()
+eq(dp.active_workspace.id,10)
+pass("empty state with still-mapped closing object waits and returns without any close-event payload")
+
+-- Explicit move without follow and a missed move callback both leave the
+-- deliberately selected source workspace empty. A still-mapped address on
+-- another workspace is not a close. Moving and then closing the destination
+-- window before the next tick should likewise not steal focus.
+local function silent_move(w,dest,notify)
+    local src=w.workspace
+    src.windows=src.windows-1; src.is_empty=src.windows==0
+    src.last_window=nil; active_window=nil
+    w.workspace=dest; dest.windows=dest.windows+1; dest.is_empty=false
+    dest.last_window=w
+    if notify then emit("window.move_to_workspace",w,dest) end
+end
+press("6")
+local move1=open_on(six,"silent-move")
+silent_move(move1,spaces[9],false); tick()
+eq(dp.active_workspace.id,6)
+close(move1); tick(); eq(dp.active_workspace.id,6)
+local move2=open_on(six,"reported-move")
+silent_move(move2,spaces[9],true); close(move2); tick()
+eq(dp.active_workspace.id,6)
+pass("explicit and silent moves do not trigger automatic return after emptying the focused workspace")
+
+-- Selecting the same workspace again after close consumes the pending edge.
+local stay=open_on(six,"stay")
+close(stay); press("6"); tick(); eq(dp.active_workspace.id,6)
+pass("explicit reselection of the newly empty workspace stays there")
+
+-- With no remaining local occupied workspaces, leave the current one empty
+-- instead of focusing the laptop. Restore fixture occupancy afterwards.
+spaces[9].is_empty=true; spaces[10].is_empty=true
+press("6")
+local only=open_on(six,"only")
+close(only); flush(); tick(); eq(focused.name,dp.name); eq(dp.active_workspace.id,6)
+spaces[9].is_empty=false; spaces[10].is_empty=false
+pass("no local occupied replacement leaves an empty workspace, even with windows elsewhere")
+
+-- Moving pointer/keyboard focus during a delayed close does not cause a
+-- subsequent timer to steal focus back from the laptop.
+local near=open_on(six,"near")
+emit("window.close",near); unmap(near)
+focus(laptop.name,w3.workspace); destroy(near); flush(); tick()
+eq(focused.name,laptop.name); eq(dp.active_workspace.id,6)
+pass("monitor focus change during close cancels delayed automatic return")
+
+-- A Lua reload clears its callbacks/timers/state. Preserve prior focus
+-- history within this compositor instance; never share it across sessions.
+local function reload_module()
+    emit("config.unload")
+    events,bindings,timers,registered={},{},{},{}
+    package.loaded["modules.workspaces"]=nil
+    require("modules.workspaces"); flush(); assert_assignments()
+end
+press("9"); press("0"); press("6")
+local reload_window=open_on(six,"reload")
+reload_module()
+close(reload_window); flush(); tick(); eq(dp.active_workspace.id,10)
+pass("checked or ordinary config reload preserves exact previous occupied workspace in current session")
+
+press("6")
+local fresh_window=open_on(six,"fresh")
+-- Simulate new compositor instance with a different signature; no old MRU.
+emit("config.unload")
+signature="other-instance"
+events,bindings,timers,registered={},{},{},{}
+package.loaded["modules.workspaces"]=nil
+require("modules.workspaces"); flush(); assert_assignments()
+close(fresh_window); flush(); tick(); eq(dp.active_workspace.id,9)
+pass("fresh compositor instance uses only local occupied fallback; no cross-session history")
+
+-- Reset baseline after the simulated reloads; DPMS must not refresh rules.
+old_refreshes=refreshes
 
 -- DPMS is not topology. Mirroring and disable remove logical outputs.
 dp.dpms_status=false; emit("monitor.layout_changed"); flush()
@@ -353,11 +565,21 @@ eq(active_window,w3)
 eq(focused.name,laptop.name)
 pass("silent duplicate-to-extend transition reconciles automatically, without keypress")
 local steady_moves, steady_rules, steady_refreshes=#moves,#registered,refreshes
+local steady_queries=window_queries
+local repeating=0
+for _, t in ipairs(timers) do
+    if t.enabled and t.type=="repeat" then
+        repeating=repeating+1; eq(t.timeout,750)
+    end
+end
+eq(repeating,1,"only the pre-existing topology watchdog")
 for i=1,5 do tick() end
 eq(#moves,steady_moves)
 eq(#registered,steady_rules)
 eq(refreshes,steady_refreshes)
-pass("idle topology watchdog does not move workspaces or churn rules")
+eq(window_queries,steady_queries,"idle ticks must not enumerate windows")
+eq(expired_rearm_attempts,0,"no expired topology/close timers rearmed")
+pass("idle topology watchdog does not enumerate windows, move workspaces, churn rules or add repeating timers")
 
 -- No output, then resume; managed rules remain safe during transition.
 laptop.enabled=false; dp.enabled=false; emit("monitor.layout_changed"); flush()

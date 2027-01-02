@@ -185,10 +185,28 @@ Automatic external-display use after closed-lid wake is unaffected.
 - **Super+Shift+1–0:** move the focused window and follow it.
 - **Super+N/P** and **Super+scroll:** cycle occupied workspaces within the
   focused monitor's assigned range; **Super+Shift+N** moves and follows.
-- Closing the last window returns to an occupied workspace on the same
-  monitor if one exists. Deliberately selecting an empty workspace is allowed.
+- Closing the last window of the focused workspace returns to the most
+  recently focused **occupied** workspace assigned to that same monitor.
+  If none was previously visited, use its lowest occupied workspace; if
+  there is no local occupied workspace, stay on the now-empty one. Closing
+  background windows, leaving the workspace during a close, or deliberately
+  selecting an empty workspace does not steal focus. Close and destroy events
+  request a fresh, coalesced 100 ms native one-shot check of the focused
+  workspace. A fired one-shot is never rearmed: on Hyprland 0.57.2 the
+  enable/timeout setters do not restart an expired timer. The existing
+  750 ms topology watchdog provides fallback for delayed unmaps or missed
+  events, with no additional repeating timer. Stable ticks read occupancy
+  without enumerating windows or writing history to disk. A window moved
+  to another workspace is not classified as a close when the move event or
+  mapped window identity is available.
+  The ten-number focus history survives configuration reloads and theme
+  switches in the same compositor instance via
+  `$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/debianconfigs-workspace-history`.
+  It is runtime-only, not a Git-managed file, and a new compositor instance
+  starts with independent history. If the runtime file is unavailable, the
+  manager still works with in-memory history.
 - Dock/undock, display reordering, mirror/extend, and reload reconcile the
-  bindings using a debounced native timer. Existing workspaces move as whole
+  bindings using fresh, debounced native one-shots. Existing workspaces move as whole
   units, preserving IDs, apps and groups. The focus present when reconciliation
   begins is restored where possible; Hyprland may itself change focus when an
   output physically disappears before the Lua callback runs.
@@ -221,7 +239,9 @@ monitor rules plus existing and visible workspaces against the connected layout.
 If rules are not exposed in the expected JSON form, inspect
 `hyprctl -j workspacerules` before making any change. Repeat after unplugging,
 reconnecting, switching projection modes, and reloading. Physically exercise
-cross-monitor keybindings, mouse focus and Waybar clicking as a final check;
+cross-monitor keybindings, mouse focus, Waybar clicking, closing the last
+window after visiting a different occupied workspace, and repeating that test
+after a checked reload as final checks;
 mock tests do not test compositor rendering or actual monitor hardware.
 
 ## Machine-local settings and assets
@@ -349,6 +369,11 @@ native duplicate-to-extend transitions even if the compositor does not emit a
 layout-change notification or the event-driven reconciliation has not settled.
 It preserves the focused window and restores the assigned numbered workspace
 ranges automatically. Ordinary pointer focus does not move workspaces.
+This same existing 750 ms callback checks focused workspace occupancy as a
+fallback; it does not start a second polling loop. To inspect state without
+changing it, use `hyprctl repl 'debianconfigs_workspace_status()'`.
+The most recent handled empty transition and monitor-local focus history
+are reported; the command does not collect continuous logs.
 
 Brightness uses the original laptop hardware backlight controls. External
 software brightness and DDC/CI are deliberately not managed. Hyprland may
@@ -550,3 +575,11 @@ and does not require this patch-migration checkpoint.
 Choose Mocha, Dune or Hyprland during first installation, or switch with
 `debian-theme dune` (Super+Ctrl+T opens the selector). See [THEMES.md](THEMES.md)
 for profiles, lock screen variants, and manual verification.
+
+## Configuration centre
+
+Press **Super+Ctrl+C** for the theme-aware, searchable configuration dropdown.
+Single-file entries open Nano inside Kitty; multi-file entries open Nemo.
+**Super+Shift+C** requests a checked Hyprland reload. See
+[CONFIG-CENTRE.md](CONFIG-CENTRE.md) for automatic reload coverage,
+limitations, maintenance actions and reproducibility instructions.

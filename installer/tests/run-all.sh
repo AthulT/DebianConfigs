@@ -30,6 +30,7 @@ suites=(
     test-workspaces
     test-themes
     test-optional-themes
+    test-config-centre
     test-display-menu
     test-audio-routing
     test-lid-session

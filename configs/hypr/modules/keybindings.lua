@@ -31,6 +31,13 @@ hl.bind(
     hl.dsp.exec_cmd("~/.config/hypr/scripts/debian-theme menu")
 )
 
+-- Configuration centre: search canonical files, folders and checked actions.
+hl.bind(
+    mainMod .. " + CTRL + C",
+    hl.dsp.exec_cmd("~/.config/hypr/scripts/config-centre.py menu"),
+    { description = "Configuration centre" }
+)
+
 -- File manager
 hl.bind(
     mainMod .. " + SHIFT + D",
@@ -75,10 +82,10 @@ hl.bind(
     )
 )
 
--- Reload configuration
+-- Checked reload: never bypass the sanity checker from the shortcut.
 hl.bind(
     mainMod .. " + SHIFT + C",
-    hl.dsp.exec_cmd("hyprctl reload")
+    hl.dsp.exec_cmd("~/.config/hypr/scripts/config-centre.py apply hyprland")
 )
 
 --------------------------------------------------

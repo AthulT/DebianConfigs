@@ -311,3 +311,33 @@ Firefox fragments (opt-in) and a matching tuigreet ANSI palette. The
 installed greeter helper is a root-owned snapshot; updates to it require
 separate, deliberate privileged review, not a Git pull alone.
 Do not commit the active/previous theme links from a user home directory.
+
+## Configuration centre maintenance
+
+When adding or removing a managed configuration, review the allowlisted
+entries in `configs/hypr/scripts/config-centre.py`. Use canonical repository
+paths and make the scope of any local-only file explicit. Do not expose i3,
+Sway, arbitrary shell commands or live privileged destinations. Run
+`bash installer/tests/test-config-centre.sh` and the complete regression
+suite. See [the configuration centre guide](docs/CONFIG-CENTRE.md) for the
+validation and reload boundary.
+
+## Workspace lifecycle maintenance
+
+Do not reuse expired Hyprland native one-shot timers.
+
+Preserve event-driven workspace return and reuse the existing
+topology watchdog rather than introducing continuous polling.
+
+When modifying workspace behavior:
+
+- Preserve monitor-local workspace allocation and focus history.
+- Test repeated final-window closes in the same compositor session.
+- Test delayed destruction, manual navigation and background closes.
+- Verify hotplug and duplicate-to-extend transitions.
+- Verify history survives checked configuration reloads.
+- Regenerate and commit consolidated Hyprland configuration.
+- Run workspace, Configuration Centre and full installer tests.
+- Verify behavior in an actual running Hyprland session.
+
+Offline tests do not replace native compositor testing.

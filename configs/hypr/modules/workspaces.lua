@@ -7,15 +7,34 @@ local hardware = require("modules.hardware")
 local policy = require("modules.workspace_policy")
 local internal_output = hardware.get("INTERNAL_OUTPUT", "auto")
 
--- All state is scoped to this Lua config/session. No daemon, persistent
--- workspaces, generated monitor-specific config or external process.
+-- State is scoped to this compositor session. Only the ten-number MRU
+-- history is retained across Lua reloads in the instance runtime directory.
+-- No daemon, persistent workspaces or generated monitor-specific config.
 local owner, ranges, ordered = {}, {}, {}
 local rules, enabled_rules = {}, {}
-local history, occupied = {}, {}
+local history = {}
 local busy, topology_dirty = false, true
 local pending, attempts = false, 0
 local timer, close_timer
-local close_candidate
+local observation
+local check_occupancy, schedule_close
+local last_empty_transition = "none"
+
+-- A fired native one-shot cannot be re-enabled on Hyprland 0.57.2.
+-- Retain only pending handles; every scheduled check gets a fresh timer.
+local function cancel_topology()
+    if timer then timer:set_enabled(false); timer = nil end
+    pending = false
+end
+
+local function cancel_close()
+    if close_timer then close_timer:set_enabled(false); close_timer = nil end
+end
+
+local function reset_observation()
+    cancel_close()
+    observation = nil
+end
 
 local function monitor_name(ws)
     return ws and ws.monitor and ws.monitor.name or nil
@@ -32,22 +51,100 @@ local function snapshot_focus()
     }
 end
 
-local function remember()
+-- Hyprland tears down Lua state on reload (including theme switches).
+-- Retain just the MRU list within the current compositor instance. The
+-- restricted offline checker has no runtime environment, so does no I/O.
+local function history_path()
+    local runtime = os.getenv("XDG_RUNTIME_DIR")
+    local signature = os.getenv("HYPRLAND_INSTANCE_SIGNATURE")
+    if not runtime or runtime:sub(1, 1) ~= "/" or not signature
+        or not signature:match("^[%w_%-]+$") then return nil end
+    return runtime .. "/hypr/" .. signature .. "/debianconfigs-workspace-history"
+end
+
+local function load_history()
+    local path = history_path()
+    local file = path and io.open(path, "r")
+    if not file then return end
+    local contents = file:read(128) or ""
+    file:close()
+    local seen = {}
+    for token in contents:gmatch("%S+") do
+        local id = tonumber(token)
+        if policy.managed(id) and not seen[id] then
+            history[#history + 1] = id
+            seen[id] = true
+        end
+    end
+end
+
+local function save_history()
+    local path = history_path()
+    if not path then return end
+    -- The compositor owns this existing runtime directory. If unavailable,
+    -- keep the in-memory history and try again on the next change/unload.
+    local file = io.open(path .. ".tmp", "w")
+    if not file then return end
+    local written = file:write(table.concat(history, " "), "\n")
+    local closed = file:close()
+    if written and closed then os.rename(path .. ".tmp", path) end
+end
+
+load_history()
+hl.on("config.unload", function()
+    cancel_topology()
+    reset_observation()
+    save_history()
+end)
+
+local function same_observation(ws)
+    return observation and ws and ws.id == observation.id
+        and monitor_name(ws) == observation.monitor
+end
+
+-- Only an occupied -> empty transition on the *same focused workspace*
+-- can trigger automatic return. Close/destroy events are hints, not proof:
+-- native event payloads and ordering can differ from simulated callbacks.
+-- An empty observation is not allowed to erase the positive occupancy
+-- evidence until the transition has been handled or focus has changed.
+local function observe(ws, refresh_members)
+    local name = monitor_name(ws)
+    -- A closing animation or output transition can briefly make a Lua
+    -- workspace object unavailable. Wait for a real focus observation.
+    if not name then return end
+    if not policy.managed(ws.id) then
+        reset_observation()
+        return
+    end
+    if not same_observation(ws) then
+        reset_observation()
+        observation = { id = ws.id, monitor = name, occupied = false, members = {} }
+    end
+    -- Stable watchdog ticks only read the active workspace's occupancy.
+    -- Enumerate windows on a new occupied observation or a relevant event.
+    if not ws.is_empty and (not observation.occupied or refresh_members) then
+        observation.occupied = true
+        local members = {}
+        for _, window in ipairs(hl.get_windows()) do
+            if window.mapped and window.address then
+                local location = window.workspace
+                if location and location.id == ws.id then members[window.address] = true end
+            end
+        end
+        observation.members = members
+    end
+end
+
+local function remember(ws, refresh_members)
     if busy then return end
-    local ws = hl.get_active_workspace()
-    if not ws or not policy.managed(ws.id) then return end
+    ws = ws or hl.get_active_workspace()
+    observe(ws, refresh_members)
+    if not ws or not policy.managed(ws.id) or history[1] == ws.id then return end
     for i = #history, 1, -1 do
         if history[i] == ws.id then table.remove(history, i) end
     end
     table.insert(history, 1, ws.id)
-    occupied[ws.id] = not ws.is_empty
-end
-
-local function refresh_occupancy()
-    occupied = {}
-    for _, ws in ipairs(hl.get_workspaces()) do
-        if policy.managed(ws.id) then occupied[ws.id] = not ws.is_empty end
-    end
+    save_history()
 end
 
 local function same_owner(new)
@@ -198,8 +295,12 @@ local function reconcile()
         end
     end
 
-    if moved or changed then restore_focus(focus) end
-    refresh_occupancy()
+    if moved or changed then
+        -- Reconciliation itself can change which workspace is visible.
+        -- Start a new occupancy observation, never auto-return due to docking.
+        reset_observation()
+        restore_focus(focus)
+    end
     topology_dirty = false
     return not misplaced()
 end
@@ -222,24 +323,24 @@ end
 -- if a workspace was temporarily unavailable. Never react to mouse focus
 -- changes by reassigning workspaces.
 local function arm(delay)
+    cancel_topology()
     pending = true
-    if timer then
-        timer:set_enabled(false)
-        timer:set_timeout(delay)
-        timer:set_enabled(true)
-    else
-        timer = hl.timer(function()
-            pending = false
-            if run_reconcile() then
-                attempts = 0
-            elseif attempts < 3 then
-                attempts = attempts + 1
-                arm(300)
-            else
-                print("DebianConfigs: workspace allocation did not settle; reload or retry.")
-            end
-        end, { timeout = delay, type = "oneshot" })
-    end
+    local handle
+    handle = hl.timer(function()
+        if timer ~= handle then return end
+        timer = nil
+        pending = false
+        if run_reconcile() then
+            attempts = 0
+            if check_occupancy and not topology_dirty then check_occupancy() end
+        elseif attempts < 3 then
+            attempts = attempts + 1
+            arm(300)
+        else
+            print("DebianConfigs: workspace allocation did not settle; reload or retry.")
+        end
+    end, { timeout = delay, type = "oneshot" })
+    timer = handle
 end
 
 local function schedule(topology)
@@ -279,19 +380,21 @@ local topology_watchdog = hl.timer(function()
     end
     if same_owner(current) and not topology_dirty and not pending and not misplaced() then
         watchdog_failures = 0
+        if check_occupancy then check_occupancy() end
         return
     end
     if (watchdog_failures or 0) >= 3 then return end
-    if timer then timer:set_enabled(false) end
-    pending = false
+    cancel_topology()
     if run_reconcile() then
         watchdog_failures = 0
         attempts = 0
+        if check_occupancy and not topology_dirty then check_occupancy() end
     else
         watchdog_failures = (watchdog_failures or 0) + 1
         topology_dirty = true
     end
 end, { timeout = 750, type = "repeat" })
+hl.on("config.unload", function() topology_watchdog:set_enabled(false) end)
 
 hl.on("workspace.created", function(ws)
     if not ws or not policy.managed(ws.id) then return end
@@ -301,13 +404,35 @@ hl.on("workspace.move_to_monitor", function(ws, monitor)
     if ws and policy.managed(ws.id) and owner[ws.id]
         and (not monitor or monitor.name ~= owner[ws.id]) then schedule(false) end
 end)
-hl.on("workspace.active", remember)
-hl.on("monitor.focused", remember)
-hl.on("window.open", function()
-    if not busy then refresh_occupancy(); remember() end
+hl.on("workspace.active", function(ws)
+    -- A workspace can become visible on an unfocused output. Do not treat
+    -- that event as a keyboard-focused workspace change.
+    local monitor = hl.get_active_monitor()
+    if ws and monitor and monitor_name(ws) == monitor.name then remember(ws) end
 end)
-hl.on("window.move_to_workspace", function()
-    if not busy then refresh_occupancy(); remember() end
+hl.on("monitor.focused", function(monitor)
+    remember(monitor and monitor.active_workspace)
+end)
+hl.on("window.open", function(window)
+    local current = hl.get_active_workspace()
+    local ws = window and window.workspace
+    remember(current, not ws or (current and ws.id == current.id))
+end)
+hl.on("window.move_to_workspace", function(window, destination)
+    if busy then return end
+    local current = hl.get_active_workspace()
+    -- An explicitly moved final window should not be mistaken for a close,
+    -- even if it is closed on the destination before the next timer tick.
+    local moved_from_active = window and destination and same_observation(current)
+        and destination.id ~= current.id and observation.members[window.address]
+    remember(current, true)
+    if moved_from_active and same_observation(current) then
+        observation.members[window.address] = nil
+        if current.is_empty or not next(observation.members) then
+            observation.occupied = false
+            cancel_close()
+        end
+    end
 end)
 
 -- Ensure hotplug immediately followed by a key press uses the current
@@ -317,8 +442,7 @@ local function ensure_current()
     local current = policy.allocate(hl.get_monitors({ all = true }), internal_output)
     if not same_owner(current) then topology_dirty = true end
     if pending or topology_dirty then
-        if timer then timer:set_enabled(false) end
-        pending = false
+        cancel_topology()
         if not run_reconcile() then schedule(false); return false end
     end
     return not topology_dirty
@@ -328,6 +452,8 @@ local function activate(id, move)
     if not ensure_current() then return end
     local target = owner[id]
     if not target then return end
+    -- Even reselecting the same empty workspace is an explicit choice.
+    reset_observation()
     if move then
         local window = hl.get_active_window()
         if not window then return end
@@ -343,6 +469,7 @@ local function activate(id, move)
         select_on_monitor(target, id)
         hl.dispatch(hl.dsp.focus({ monitor = target }))
     end
+    remember()
 end
 
 for i = 1, policy.count do
@@ -366,43 +493,104 @@ hl.bind(mainMod .. " + SHIFT + N", function() cycle(1, true) end)
 hl.bind(mainMod .. " + mouse_down", function() cycle(1, false) end)
 hl.bind(mainMod .. " + mouse_up", function() cycle(-1, false) end)
 
--- Return to the last occupied workspace when the active one loses its last
--- window, but never jump to another monitor. Selecting an empty workspace
--- intentionally is still possible. Defer until window destruction settles.
+-- Close/destroy events trigger a fresh, coalesced one-shot check. The existing
+-- 750 ms topology watchdog also checks occupancy when steady, covering a
+-- missed event or a delayed animation. No additional repeating timer,
+-- process, IPC poll, or idle-time window enumeration is needed.
 local auto_return_on_close = true
-hl.on("window.destroy", function()
-    if not auto_return_on_close or busy then return end
-    local active = hl.get_active_workspace()
-    if not active or not policy.managed(active.id) or not occupied[active.id] then
+check_occupancy = function()
+    if busy then return end
+    local current = hl.get_active_workspace()
+    remember(current)
+    local previous = observation
+    if not auto_return_on_close or not previous or not same_observation(current)
+        or not current.is_empty or not previous.occupied then return end
+    -- During docking, wait for the established topology reconciliation.
+    if pending or topology_dirty or not ensure_current() then
+        last_empty_transition = "waiting for topology:" .. previous.id
         return
     end
-    close_candidate = { id = active.id, monitor = monitor_name(active) }
-    local function on_close()
-        local candidate = close_candidate
-        close_candidate = nil
-        local current = hl.get_active_workspace()
-        refresh_occupancy()
-        if busy or pending or not candidate or not current
-            or current.id ~= candidate.id or not current.is_empty
-            or monitor_name(current) ~= candidate.monitor then return end
-        local local_range = ranges[candidate.monitor]
-        local replacement = policy.replacement(local_range, hl.get_workspaces(), history)
-        if replacement and replacement ~= current.id and occupied[replacement] then
-            activate(replacement, false)
+    current = hl.get_active_workspace()
+    if observation ~= previous or not same_observation(current)
+        or not current.is_empty or owner[current.id] ~= previous.monitor then return end
+
+    -- A window that still exists and is mapped elsewhere was moved rather
+    -- than closed. Do not auto-return due to that relocation. This also
+    -- protects silent moves when the native move callback was missed.
+    local moved, still_closing = false, false
+    for _, window in ipairs(hl.get_windows()) do
+        if window.mapped and previous.members[window.address] then
+            local location = window.workspace
+            if location and location.id ~= current.id then
+                moved = true
+            else
+                -- The workspace may report empty before the window object
+                -- leaves the compositor. Wait, rather than misclassifying
+                -- a closing animation as a window move.
+                still_closing = true
+            end
         end
     end
-    if close_timer then
-        close_timer:set_enabled(false)
-        close_timer:set_timeout(50)
-        close_timer:set_enabled(true)
-    else
-        close_timer = hl.timer(on_close, { timeout = 50, type = "oneshot" })
+    if still_closing and not moved then
+        last_empty_transition = "waiting for closing animation:" .. previous.id
+        return
     end
-end)
+    -- Consume the occupied -> empty edge once, even if there is no suitable
+    -- occupied workspace. A later deliberate empty selection is not a close.
+    previous.occupied = false
+    previous.members = {}
+    if moved then
+        last_empty_transition = "window moved:" .. previous.id
+        return
+    end
+
+    local replacement = policy.replacement(ranges[previous.monitor],
+        hl.get_workspaces(), history)
+    local target = replacement and hl.get_workspace(replacement)
+    if target and target.id ~= current.id and not target.is_empty
+        and owner[target.id] == previous.monitor
+        and monitor_name(target) == previous.monitor then
+        last_empty_transition = "return requested:" .. current.id .. "->" .. target.id
+        activate(target.id, false)
+    else
+        last_empty_transition = "no occupied local replacement:" .. previous.id
+    end
+end
+
+-- Do not rearm an expired one-shot. Coalesce close/destroy bursts while
+-- one check is pending; if the animation outlasts the check, a later event
+-- or the existing watchdog observes the empty transition.
+schedule_close = function()
+    if not auto_return_on_close or busy then return end
+    local current = hl.get_active_workspace()
+    -- Do not dereference a window object that may already be destroyed.
+    -- A background close cannot produce an occupied -> empty edge here.
+    remember(current, true)
+    if not same_observation(current) or not observation.occupied or close_timer then return end
+    local candidate = observation
+    local handle
+    handle = hl.timer(function()
+        if close_timer ~= handle then return end
+        close_timer = nil
+        if observation == candidate then check_occupancy() end
+    end, { timeout = 100, type = "oneshot" })
+    close_timer = handle
+end
+hl.on("window.close", schedule_close)
+hl.on("window.destroy", schedule_close)
+
+-- Optional, read-only live diagnostic via hyprctl repl. Nothing is written
+-- to disk; keep the most recent empty transition available after navigating.
+function debianconfigs_workspace_status()
+    return string.format("workspace=%s; monitor=%s; occupied=%s; pending=%s; topology_dirty=%s; last=%s; history=%s",
+        tostring(observation and observation.id),
+        tostring(observation and observation.monitor),
+        tostring(observation and observation.occupied), tostring(pending),
+        tostring(topology_dirty), last_empty_transition, table.concat(history, " "))
+end
 
 -- Covers live config reload even if no monitor event fires. A fresh boot
 -- with no available outputs is handled by the subsequent monitor/start events.
-refresh_occupancy()
 remember()
 schedule(true)
 

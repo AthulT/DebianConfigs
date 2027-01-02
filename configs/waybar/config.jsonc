@@ -1,6 +1,8 @@
 {
     "layer": "top",
     "position": "top",
+    // Configuration centre validates before a reload request.
+    "reload_style_on_change": false,
     // Floating bar geometry
     "height": 36,
     "margin-top": 8,

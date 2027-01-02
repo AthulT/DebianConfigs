@@ -33,6 +33,12 @@ mkdir -p "$FIXTURE/configs/hypr/scripts" "$FIXTURE/fonts" \
 cp -a "$ROOT/configs/themes/catalog" "$FIXTURE/configs/themes/"
 cp -a "$ROOT/configs/hypr/scripts/debian-theme" "$FIXTURE/configs/hypr/scripts/"
 
+cp -a "$ROOT/configs/hypr/scripts/config-centre.py" \
+    "$ROOT/configs/hypr/scripts/check-hyprland.lua" \
+    "$ROOT/configs/hypr/scripts/check-rasi.py" "$FIXTURE/configs/hypr/scripts/"
+mkdir -p "$FIXTURE/configs/rofi/themes"
+cp -a "$ROOT/configs/rofi/themes/config-centre.rasi" "$FIXTURE/configs/rofi/themes/"
+
 printf 'return {}\n' > "$FIXTURE/configs/hypr/hyprland.lua"
 cp "$FIXTURE/configs/hypr/hyprland.lua" "$FIXTURE/configs/hypr/hyprland.consolidated.lua"
 printf '#!/bin/sh\nexit 0\n' > "$FIXTURE/configs/hypr/scripts/example.sh"
@@ -235,6 +241,12 @@ grep -q daemon-reload "$MOCK_LOG"
 grep -qx "power-policy full" "$MOCK_LOG"
 [[ "$(stat -Lc '%a' "$CONFIG/systemd/user/swaync.service.d/90-hyprland-session.conf")" == 600 ]]
 [[ "$(stat -Lc '%a' "$CONFIG/systemd/user/hyprpolkitagent.service.d/90-hyprland-session.conf")" == 644 ]]
+[[ -x "$CONFIG/hypr/scripts/config-centre.py" ]]
+cmp "$REPO/configs/hypr/scripts/config-centre.py" "$CONFIG/hypr/scripts/config-centre.py"
+cmp "$REPO/configs/hypr/scripts/check-hyprland.lua" "$CONFIG/hypr/scripts/check-hyprland.lua"
+cmp "$REPO/configs/hypr/scripts/check-rasi.py" "$CONFIG/hypr/scripts/check-rasi.py"
+cmp "$REPO/configs/rofi/themes/config-centre.rasi" "$CONFIG/rofi/themes/config-centre.rasi"
+echo "PASS: Fresh deployment includes the configuration centre and Rofi theme"
 pass "Full pipeline installs files, assets, hardware, drop-ins and preserves permissions"
 
 before=$(stat -c '%i %Y' "$CONFIG/kitty/kitty.conf" "$DATA/fonts/DebianConfigs" "$LIVE/Pictures/Wallpapers/debian_dune.png")
